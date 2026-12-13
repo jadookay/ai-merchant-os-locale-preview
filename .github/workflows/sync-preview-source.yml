@@ -53,7 +53,7 @@ jobs:
           rsync -a ../upstream/.github/workflows/ source-snapshot/workflows/
 
           # Preserve root-level source artifacts separately; never replace the Pages redirect.
-          find ../upstream -maxdepth 1 -type f -exec cp -t source-snapshot/root/ {} +
+          find ../upstream -maxdepth 1 -type f ! -name '*.zip' -exec cp -t source-snapshot/root/ {} +
           cat > source-snapshot/README.md <<'EOF'
           # AIBOSX isolated source snapshot
 
