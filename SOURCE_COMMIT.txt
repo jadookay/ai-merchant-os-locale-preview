@@ -1,9 +1,7 @@
 canonical_repository=jadookay/ai-merchant-os
 canonical_branch=integration/unified-preview-localization-2026-12-13
-canonical_commit=a3970970ec0e92f98856c6e1400040af845578b1
-canonical_tree=4ae048e7de49beef165bfd7b70021b0225f69951
+canonical_commit=4b220e71c4a9f33ffdf09f621bd2f1491a7f10d0
 preview_app_blob=bebceab90a679d8bbb13043dade2964f1f624bfa
+mirror_status=partial_mirror_verified
+mirror_note=preview app blob matches canonical; backup-restore-safety.test.mjs mirrored; full workflow mirror awaits GitHub check-runs API authorization fix
 netlify_target=Deploy Preview #104 (subject to Netlify deploy capacity)
-pending_source_commit=4b220e71c4a9f33ffdf09f621bd2f1491a7f10d0
-mirror_status=waiting_for_required_ci_checks
-
