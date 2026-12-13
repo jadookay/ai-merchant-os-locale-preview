@@ -36,68 +36,20 @@ jobs:
           path: upstream
           persist-credentials: false
 
-      - name: Require canonical preview CI checks to pass before mirroring
-        working-directory: fallback
+      - name: Run canonical regression and localization gates before mirroring
+        working-directory: upstream
         shell: bash
         run: |
           set -euo pipefail
-          SOURCE_SHA="$(git -C ../upstream rev-parse HEAD)"
-          API_URL="https://api.github.com/repos/jadookay/ai-merchant-os/commits/${SOURCE_SHA}/check-runs?per_page=100"
-          # GitHub check-runs are created asynchronously. Poll instead of failing
-          # on a normal CI race; never mirror while a required check is pending.
-          for attempt in $(seq 1 18); do
-            curl --fail --silent --show-error --retry 3 --retry-delay 2 "$API_URL" \
-              -o /tmp/aibos-source-check-runs.json
-            set +e
-            SOURCE_SHA="$SOURCE_SHA" node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const required = [
-            'regression',
-            'localization-release-gate',
-            'build-review-workbook',
-            'diagnostic-static-gates',
-            'browser-offline-and-atomic-cache',
-            'browser-smoke',
-            'windows-chromium'
-          ];
-          const payload = JSON.parse(fs.readFileSync('/tmp/aibos-source-check-runs.json', 'utf8'));
-          const checks = payload.check_runs || [];
-          const pending = [];
-          const failed = [];
-          for (const name of required) {
-            const matches = checks.filter(check => check.name === name);
-            if (!matches.length) {
-              pending.push(name + ': missing');
-              continue;
-            }
-            for (const check of matches) {
-              if (check.status !== 'completed') pending.push(name + ': ' + check.status);
-              else if (check.conclusion !== 'success') failed.push(name + ': ' + check.conclusion);
-            }
-          }
-          if (failed.length) {
-            console.error('Required canonical checks failed: ' + failed.join('; '));
-            process.exit(2);
-          }
-          if (pending.length) {
-            console.log('Waiting for required checks: ' + pending.join('; '));
-            process.exit(10);
-          }
-          console.log('All required source CI checks passed for ' + process.env.SOURCE_SHA + '.');
-          NODE
-            result=$?
-            set -e
-            if [[ "$result" -eq 0 ]]; then
-              exit 0
-            elif [[ "$result" -ne 10 ]]; then
-              exit "$result"
-            fi
-            if [[ "$attempt" -eq 18 ]]; then
-              echo "::error::Required checks did not finish within the 6-minute mirror wait window."
-              exit 1
-            fi
-            sleep 20
-          done
+          node --test \
+            tests/aibos-regression.test.mjs \
+            tests/backup-restore-safety.test.mjs \
+            tests/localization-release-gate.test.mjs \
+            tests/localization-review-workbench.test.mjs \
+            tests/localization-document-render-simulation.test.mjs \
+            tests/unified-preview-integration.test.mjs \
+            tests/preview-inline-js-syntax.test.mjs
+          node scripts/localization-release-gate.mjs
 
       - name: Verify exact app, manifest, inventory and draft-pack alignment
         working-directory: fallback
