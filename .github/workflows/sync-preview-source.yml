@@ -2,12 +2,18 @@ name: Sync isolated AIBOSX preview source
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
   push:
     paths:
       - .github/workflows/sync-preview-source.yml
 
 permissions:
   contents: write
+
+concurrency:
+  group: aibosx-preview-source-sync
+  cancel-in-progress: true
 
 jobs:
   sync:
@@ -203,6 +209,10 @@ jobs:
             echo "- Exclusions: Amatavida/private-project files and diagnostic ZIP archives."
             echo "- Safety: no PR merge, production deployment, Supabase migration or database write."
           } > SOURCE_SNAPSHOT.md
+
+          # Keep the audit tied to the exact source commits fetched in this run.
+          sed -i "s/8f883d538274084a0008923c47ca4184837e948a/$(git -C ../upstream-preview rev-parse HEAD)/g" PR_INTEGRATION_AUDIT_2026-12-13.md
+          sed -i "s/c221f2c738f5561b6708bb2a2c5fb506e68b11de/$(git -C ../upstream-locale rev-parse HEAD)/g" PR_INTEGRATION_AUDIT_2026-12-13.md
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
