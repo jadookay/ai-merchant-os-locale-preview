@@ -5,3 +5,4 @@ canonical_tree=fc4ff07622d28ac500498c6e4fb79b04679af14c
 preview_app_blob=441c3165f1be5033a67b37f74a5d4d599badefb6
 netlify_target=Deploy Preview #104 (subject to Netlify deploy capacity)
 mirrored_at_utc=2026-12-13T18:06:54Z
+mirror_refresh_requested=true
