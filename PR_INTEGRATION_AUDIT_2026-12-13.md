@@ -6,7 +6,7 @@
 - Localization evidence: PR #100 head c221f2c738f5561b6708bb2a2c5fb506e68b11de.
 - PR #100 is 314 commits ahead and 77 commits behind the PR #98 roadmap head.
   Its app and team-access files are not substituted for the newer PR #98 versions.
-- PR #100 locale packs remain draft/disabled. The review workbook is read-only.
+- PR #100 locale packs remain draft/disabled. The language-review workbook is standalone/read-only and does not activate runtime packs. The active PR98 app has no PR100 manifest loader; the sourceBlobSha in the draft manifest does not match the active app, so runtime localization integration remains a release gate.
 - PR #100 conflicting app, team-access, regression-test and workflow versions
   are retained under /source-snapshot/localization-branch/ for review.
 - PR #98 migration reconciliation report is retained in /docs/.
