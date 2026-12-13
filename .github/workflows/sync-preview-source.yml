@@ -35,6 +35,47 @@ jobs:
           path: upstream
           persist-credentials: false
 
+      - name: Require canonical preview CI checks to pass before mirroring
+        working-directory: fallback
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="$(git -C ../upstream rev-parse HEAD)"
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 \
+            "https://api.github.com/repos/jadookay/ai-merchant-os/commits/${SOURCE_SHA}/check-runs?per_page=100" \
+            -o /tmp/aibos-source-check-runs.json
+          SOURCE_SHA="$SOURCE_SHA" node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const required = [
+            'regression',
+            'localization-release-gate',
+            'build-review-workbook',
+            'diagnostic-static-gates',
+            'browser-offline-and-atomic-cache',
+            'browser-smoke',
+            'windows-chromium'
+          ];
+          const payload = JSON.parse(fs.readFileSync('/tmp/aibos-source-check-runs.json', 'utf8'));
+          const checks = payload.check_runs || [];
+          const failures = [];
+          for (const name of required) {
+            const matches = checks.filter(check => check.name === name);
+            if (!matches.length) {
+              failures.push(name + ': missing');
+              continue;
+            }
+            for (const check of matches) {
+              if (check.status !== 'completed' || check.conclusion !== 'success') {
+                failures.push(name + ': ' + check.status + '/' + check.conclusion);
+              }
+            }
+          }
+          assert.equal(failures.length, 0,
+            'Canonical source ' + process.env.SOURCE_SHA + ' is not ready to mirror: ' + failures.join('; '));
+          console.log('All required source CI checks passed for ' + process.env.SOURCE_SHA + '.');
+          NODE
+
       - name: Verify exact app, manifest, inventory and draft-pack alignment
         working-directory: fallback
         shell: bash
