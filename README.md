@@ -1,34 +1,48 @@
-# AIBOSX Isolated Preview
+# AIBOSX Unified Isolated Preview
 
-This repository is the permanent, zero-cost GitHub Pages fallback for the AIBOSX isolated preview. It mirrors the current PR #98 V14.5.0 preview baseline and carries PR #100 localization review evidence without merging either PR into production.
+This repository is the permanent, zero-cost GitHub Pages fallback for the unified AIBOSX V14.5 preview. The canonical application source is the existing PR #104 branch in `jadookay/ai-merchant-os`.
 
-## Start here
+## Open the application
 
-- App preview: https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/
-- Language review workbook: https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/language-review.html
-- PR integration audit: [PR_INTEGRATION_AUDIT_2026-12-13.md](PR_INTEGRATION_AUDIT_2026-12-13.md)
+- **Unified app and four-language review mode:** https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/?aibos_locale_review=1
+- **Language review workbook:** https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/language-review.html
+- **PR #104 integration and release checks:** https://github.com/jadookay/ai-merchant-os/pull/104
+- **Fallback source repository:** https://github.com/jadookay/ai-merchant-os-locale-preview
 
-## What is included
+## One source of truth
 
-- The current isolated V14.5.0 preview app, including financial statements and classified cash-flow reporting.
-- Localization inventory, French/Kinyarwanda/Kiswahili draft packs, call-site and exception-path audits, and a standalone read-only language review workbook.
-- Preview regression tests, release documentation and scripts.
-- Supabase migration/Edge Function source and Android source retained under source-snapshot for reference only.
-- Open PR #103, #95 and #94 candidates retained under review-candidates and not silently integrated.
+- Canonical repository: `jadookay/ai-merchant-os`
+- Canonical branch: `integration/unified-preview-localization-2026-12-13` (PR #104)
+- Netlify Deploy Preview #104 follows commits to that PR branch when Netlify deploy capacity is available.
+- GitHub Pages mirrors the same branch every five minutes and on manual workflow dispatch.
+- `SOURCE_COMMIT.txt` records the exact canonical Git commit and tree mirrored by this repository.
+
+Netlify is a deployment target, not a second Git repository. All code changes must be committed to the canonical GitHub branch first. Never hand-edit deployed Netlify files.
+
+## What's in the unified app
+
+- Latest PR98 V14.5 preview baseline: financial statements, classified cash flow, ledger safeguards, supplier bills, purchase matching, backup-restore gates, offline outbox, synchronization and idempotency.
+- PR100 atomic localization runtime, locale packs, dynamic-callsite/exception/document audits and read-only review workbook.
+- PR103 staff PIN sign-in using a registered phone number or email.
+- Existing preview contractor functionality and release/regression evidence.
+- A 1,276-key static source inventory aligned with the English, French, Kinyarwanda and Kiswahili draft packs.
 
 ## Language status
 
-English is the active app runtime. French, Kinyarwanda and Kiswahili packs remain drafts. The standalone review workbook does not load or activate the packs in the app. No non-English language is represented as production-ready.
+English remains the production-safe language. French, Kinyarwanda and Kiswahili are draft packs for isolated preview review only. Use the review URL above. The packs remain `draft`, `complete: false`, and `productionEnablement: false`; the workbook does not approve or activate them.
 
 ## Safety boundaries
 
 - This is an isolated preview host, not a production deployment.
-- The app is configured for the dedicated preview Supabase project and synthetic preview data.
-- Supabase source files under source-snapshot are reference-only; no migrations or Edge Functions are deployed by this repository.
-- No customer data, credentials, service-role keys or production secrets should be added.
-- Do not modify production transaction recording, journal posting, accounting formulas, inventory, offline outbox, synchronization or idempotency as part of preview hosting.
-- Amatavida/private-project files and diagnostic ZIP archives are intentionally excluded.
+- The application uses the dedicated preview Supabase project, not production.
+- No PR is merged to production by the mirror workflow.
+- Supabase migrations and Edge Function source in `source-snapshot/` are reference-only; they are not deployed or applied by GitHub Pages.
+- Financial transaction recording, journal posting, accounting formulas, inventory posting, offline outbox, synchronization and idempotency are protected by regression gates.
+- PR95 privacy/terms documents remain draft pending legal review; no legal consent is represented as approved.
+- Amatavida/private-project files, credentials and diagnostic ZIP archives are excluded.
 
-## Publishing and synchronization
+## Automatic synchronization
 
-GitHub Pages is configured for this repository only, from main at the repository root. The sync workflow reconciles the PR #98 app baseline with PR #100 localization evidence and preserves selected open PR candidates for review. It does not merge source PRs, change the main repository's Pages configuration, deploy to production, or access/write production Supabase.
+The `Sync unified preview source` GitHub Actions workflow runs every five minutes and can also be started manually from the Actions tab. It verifies the app blob SHA, manifest, 1,276-key inventory and all three draft packs before mirroring. A successful mirror commit triggers the GitHub Pages deployment workflow.
+
+If Netlify credits are exhausted, the GitHub Pages fallback remains available. Netlify will resume from the latest canonical Git commit when its deploy capacity becomes available.
