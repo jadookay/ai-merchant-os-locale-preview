@@ -19,75 +19,197 @@ jobs:
           ref: main
           path: fallback
 
-      - name: Check out latest isolated source branch
+      - name: Check out current PR98 preview candidate
+        uses: actions/checkout@v4
+        with:
+          repository: jadookay/ai-merchant-os
+          ref: roadmap/rwanda-competitive-build-2026-12-12
+          path: upstream-preview
+          persist-credentials: false
+
+      - name: Check out PR100 localization work
         uses: actions/checkout@v4
         with:
           repository: jadookay/ai-merchant-os
           ref: feature/atomic-localization-release-2026-12-12
-          path: upstream
+          path: upstream-locale
           persist-credentials: false
 
-      - name: Mirror app and supporting release evidence
+      - name: Check out PR103 staff PIN candidate
+        uses: actions/checkout@v4
+        with:
+          repository: jadookay/ai-merchant-os
+          ref: fix/team-email-pin-login-2026-12-12
+          path: upstream-pr103
+          persist-credentials: false
+
+      - name: Check out PR95 legal consent candidate
+        uses: actions/checkout@v4
+        with:
+          repository: jadookay/ai-merchant-os
+          ref: legal/privacy-terms-signup-consent-2026-12-03
+          path: upstream-pr95
+          persist-credentials: false
+
+      - name: Check out PR94 contractors candidate
+        uses: actions/checkout@v4
+        with:
+          repository: jadookay/ai-merchant-os
+          ref: release/production-contractors-2026-12-03
+          path: upstream-pr94
+          persist-credentials: false
+
+      - name: Reconcile source streams and preserve review-only candidates
         shell: bash
         run: |
           set -euo pipefail
           cd fallback
 
-          # The live Pages app is the isolated preview only.
-          rsync -a --delete ../upstream/preview-live/ preview-live/
-          rsync -a --delete ../upstream/locales/ locales/
+          # PR98 is the newer preview app/backend baseline.
+          rsync -a --delete ../upstream-preview/preview-live/ preview-live/
+          rsync -a --delete ../upstream-locale/locales/ locales/
+          cp ../upstream-locale/preview-live/language-review.html preview-live/language-review.html
 
-          # Preserve locally-added reconciliation evidence while refreshing source docs/tests.
+          # Start with current preview docs/tests; overlay the newer localization evidence.
           mkdir -p docs tests scripts
-          rsync -a ../upstream/docs/ docs/
-          rsync -a ../upstream/tests/ tests/
-          rsync -a --delete ../upstream/scripts/ scripts/
+          rsync -a ../upstream-preview/docs/ docs/
+          rsync -a ../upstream-locale/docs/ docs/
+          rsync -a ../upstream-preview/tests/ tests/
+          mkdir -p tests/browser
+          cp ../upstream-locale/tests/localization-document-render-simulation.test.mjs tests/
+          cp ../upstream-locale/tests/localization-release-gate.test.mjs tests/
+          cp ../upstream-locale/tests/localization-review-workbench.test.mjs tests/
+          cp ../upstream-locale/tests/browser/localization-offline-failure-injection.mjs tests/browser/
+          cp ../upstream-locale/tests/browser/package.json tests/browser/
+          rsync -a --delete ../upstream-locale/scripts/ scripts/
 
-          # Keep backend and platform source as reference material, not deployable Pages paths.
-          mkdir -p source-snapshot
-          rm -rf source-snapshot/supabase source-snapshot/android source-snapshot/legacy-preview source-snapshot/workflows source-snapshot/root
-          mkdir -p source-snapshot/root
-          rsync -a ../upstream/supabase/ source-snapshot/supabase/
-          rsync -a ../upstream/android/ source-snapshot/android/
-          rsync -a ../upstream/preview/ source-snapshot/legacy-preview/
-          rsync -a ../upstream/.github/workflows/ source-snapshot/workflows/
+          # Backend migrations/functions, Android and active workflows are reference-only.
+          rm -rf source-snapshot
+          mkdir -p source-snapshot/root source-snapshot/localization-branch
+          rsync -a ../upstream-preview/supabase/ source-snapshot/supabase/
+          rsync -a ../upstream-preview/android/ source-snapshot/android/
+          rsync -a ../upstream-preview/preview/ source-snapshot/legacy-preview/
+          rsync -a ../upstream-preview/.github/workflows/ source-snapshot/workflows/
+          mkdir -p source-snapshot/workflows/localization-review
+          cp ../upstream-locale/.github/workflows/localization-release-gate.yml source-snapshot/workflows/localization-review/
+          cp ../upstream-locale/.github/workflows/localization-review-workbook.yml source-snapshot/workflows/localization-review/
 
-          # Preserve root-level source artifacts separately; never replace the Pages redirect.
-          find ../upstream -maxdepth 1 -type f ! -name '*.zip' -exec cp -t source-snapshot/root/ {} +
+          # Keep conflicting PR100 app/backend/test variants for inspection, not execution.
+          mkdir -p source-snapshot/localization-branch/preview-live source-snapshot/localization-branch/tests
+          cp ../upstream-locale/index.html source-snapshot/localization-branch/index.html
+          cp ../upstream-locale/preview-live/index.html source-snapshot/localization-branch/preview-live/index.html
+          cp ../upstream-locale/supabase/functions/team-access/index.ts source-snapshot/localization-branch/team-access-index.ts
+          cp ../upstream-locale/tests/aibos-regression.test.mjs source-snapshot/localization-branch/tests/
+          cp ../upstream-locale/tests/phone-auth.test.mjs source-snapshot/localization-branch/tests/
+          cp ../upstream-locale/.github/workflows/aibos-regression.yml source-snapshot/localization-branch/aibos-regression.yml
+
+          # Current PR98 root source artifacts, excluding diagnostic ZIPs.
+          find ../upstream-preview -maxdepth 1 -type f ! -name '*.zip' -exec cp -t source-snapshot/root/ {} +
+
+          # Keep open PRs available for review without silently integrating them.
+          mkdir -p review-candidates/pr-103/preview-live review-candidates/pr-103/tests
+          cp ../upstream-pr103/index.html review-candidates/pr-103/index.html
+          cp ../upstream-pr103/preview-live/index.html review-candidates/pr-103/preview-live/index.html
+          cp ../upstream-pr103/tests/phone-auth.test.mjs review-candidates/pr-103/tests/
+
+          mkdir -p review-candidates/pr-95
+          cp ../upstream-pr95/index.html review-candidates/pr-95/index.html
+          cp ../upstream-pr95/privacy-policy.html review-candidates/pr-95/privacy-policy.html
+          cp ../upstream-pr95/terms-of-service.html review-candidates/pr-95/terms-of-service.html
+
+          mkdir -p review-candidates/pr-94
+          cp ../upstream-pr94/index.html review-candidates/pr-94/index.html
+          cp ../upstream-pr94/contractors.js review-candidates/pr-94/contractors.js
+          cp ../upstream-pr94/tests/production-contractors.test.mjs review-candidates/pr-94/production-contractors.test.mjs
+
           cat > source-snapshot/README.md <<'EOF'
           # AIBOSX isolated source snapshot
 
-          This directory contains source/reference material mirrored from the isolated
-          preview candidate branch. It is not a deployment target.
+          The active static preview is /preview-live/. This directory is reference-only.
+          Supabase migrations/Edge Functions, Android files and workflows are not deployed
+          by GitHub Pages and are not applied to any database.
 
-          - The runnable static preview is in /preview-live/.
-          - Locale packs and audits are in /locales/ and /docs/.
-          - Regression tests and scripts are retained for review.
-          - Supabase migrations and Edge Function source under /source-snapshot/supabase/
-            are reference-only. This workflow does not deploy them or change any database.
-          - Android and legacy preview files are reference-only.
-          - Amatavida/private-project files and diagnostic ZIP archives are intentionally excluded.
-          - The root index.html of this repository remains the fallback redirect.
+          The current PR98 roadmap candidate supplies the app/backend baseline.
+          PR100 localization evidence is kept separately. Its conflicting app and
+          backend variants are preserved under /source-snapshot/localization-branch/
+          because PR100 is substantially diverged from the current PR98 branch.
+
+          Open PR candidates #103, #95 and #94 are stored under /review-candidates/
+          and are not integrated into the active preview. Amatavida/private-project
+          files and diagnostic ZIP archives are intentionally excluded.
+          EOF
+
+          cat > PR_INTEGRATION_AUDIT_2026-12-13.md <<'EOF'
+          # AIBOSX PR integration audit — 2026-12-13
+
+          ## Active preview composition
+          - Runtime baseline: PR #98 head 8f883d538274084a0008923c47ca4184837e948a
+            on roadmap/rwanda-competitive-build-2026-12-12.
+          - Localization evidence: PR #100 head c221f2c738f5561b6708bb2a2c5fb506e68b11de.
+          - PR #100 is 314 commits ahead and 77 commits behind the PR #98 roadmap head.
+            Its app and team-access files are not substituted for the newer PR #98 versions.
+          - PR #100 locale packs remain draft/disabled. The review workbook is read-only.
+          - PR #100 conflicting app, team-access, regression-test and workflow versions
+            are retained under /source-snapshot/localization-branch/ for review.
+          - PR #98 migration reconciliation report is retained in /docs/.
+
+          ## Open PR disposition
+          | PR | Current topic | Disposition |
+          |---|---|---|
+          | #100 | Atomic localization, draft packs and CI gates | Locale packs, audits, workbook, scripts and unique tests included; conflicting app/backend variants retained separately. |
+          | #98 | V14.5.0 RC1 isolated preview | Active preview baseline only; not merged to production. |
+          | #96 | Earlier preview/roadmap branch | Same candidate head as #98; superseded by #98 baseline. |
+          | #103 | Staff PIN sign-in with phone or email | Review-only candidate; regression CI passed, but draft PR is not silently integrated. |
+          | #95 | Rwanda privacy/terms and signup consent | Legal pages and app variant retained for review; not activated pending legal and consent-flow review. |
+          | #94 | Production contractors/consultants | Review-only production PR; preview contractor feature already exists in the preview stream. |
+          | #90 | V14.4.94 isolated preview | Superseded by V14.5.0 preview candidate. |
+          | #61 | Classified cash flow translation | Open older PR; classified cash-flow presentation is already present in the PR98 preview app. |
+          | #51 | Decimal quantities, timestamps and multilingual layout | Older draft; do not layer over newer preview without a fresh diff. |
+          | #49 | Financial reporting/accounting integrity | Older draft; compare against current PR98 report and ledger safeguards before reuse. |
+          | #48 | Income statement presentation | Older draft; current PR98 financial report is the preview baseline. |
+          | #37 | Staff access and atomic transaction accounting | Older draft; superseded by later preview security and transaction safeguards. |
+          | #11 | Regression coverage documentation | Older open PR; current test/workflow sources retained. |
+          | #8, #7, #6, #5 | Earlier security/offline release-hardening PRs | Historical candidates; not independently layered onto the current preview. |
+
+          ## Recent merged work represented by the current source stream
+          - #102 fail-closed backup import; #99 SECURITY DEFINER/RPC hardening; #97 preview release index.
+          - #93 Cash/MoMo/Credit POS; #92 Android API 36; #91 preview reconciliation.
+          - #89 payment methods/reporting; #88 contractors preview; #87/#86 Rwanda payroll.
+          - #85/#84 purchase sync verification; #83 inventory reconciliation warnings; #82 cost correction.
+          - #81/#80 opening-stock recovery and retry integrity; #79 live report refresh.
+          - #78/#77/#74 staff/owner authentication test fixes; #73 phone authentication.
+          - #72 Android wrapper; #71 accounting/legal-name reconciliation; #70 ledger regressions.
+          - #68 multilingual UI and purchase-accounting sync.
+
+          ## Safety boundaries
+          - No PR was merged by this synchronization.
+          - No production deployment or production Supabase access/write was performed.
+          - Supabase source files are archived for review only; no migration is replayed.
+          - Financial transaction recording, payment allocation, inventory, journal posting,
+            accounting formulas, offline outbox, synchronization and idempotency are not
+            modified by this mirror workflow.
+          - Draft languages remain disabled; no language is represented as production-ready.
           EOF
 
           {
             echo "# Mirrored source snapshot"
             echo
-            echo "- Source repository: https://github.com/jadookay/ai-merchant-os"
-            echo "- Source branch: feature/atomic-localization-release-2026-12-12"
-            echo "- Source commit: $(git -C ../upstream rev-parse HEAD)"
+            echo "- Preview source: https://github.com/jadookay/ai-merchant-os/tree/roadmap/rwanda-competitive-build-2026-12-12"
+            echo "- Preview commit: $(git -C ../upstream-preview rev-parse HEAD)"
+            echo "- Localization source: https://github.com/jadookay/ai-merchant-os/tree/feature/atomic-localization-release-2026-12-12"
+            echo "- Localization commit: $(git -C ../upstream-locale rev-parse HEAD)"
             echo "- Synced at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-            echo "- Scope: preview app, locale packs, docs, tests, scripts, Android/backend reference files"
-            echo "- Exclusions: Amatavida/private-project files and diagnostic ZIP archives"
-            echo "- Safety: no PR merge, production deployment, Supabase migration, or database write"
+            echo "- Open PR candidates #103, #95 and #94 are review-only."
+            echo "- Exclusions: Amatavida/private-project files and diagnostic ZIP archives."
+            echo "- Safety: no PR merge, production deployment, Supabase migration or database write."
           } > SOURCE_SNAPSHOT.md
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add preview-live locales docs tests scripts source-snapshot SOURCE_SNAPSHOT.md
+          git add preview-live locales docs tests scripts source-snapshot review-candidates SOURCE_SNAPSHOT.md PR_INTEGRATION_AUDIT_2026-12-13.md
           if git diff --cached --quiet; then
             echo "No source changes to sync."
           else
-            git commit -m "Sync latest isolated AIBOSX preview source and release evidence"
+            git commit -m "Reconcile PR98 preview baseline with PR100 localization and review candidates"
             git push origin main
           fi
