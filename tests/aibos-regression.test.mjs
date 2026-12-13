@@ -1088,7 +1088,7 @@ test("merchant RLS uses action-specific policies rather than broad ALL policies"
 
 
 test("anonymous clients cannot execute journal-posting RPCs while authenticated access remains", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261213141000_revoke_anon_journal_posting_rpc.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261213141225_revoke_anon_journal_posting_rpc.sql", import.meta.url), "utf8");
   for (const rpc of [
     "public.shericeri_post_journal_entry(uuid,date,text,text,uuid,jsonb)",
     "public.shericeri_post_journal_entry_v2(uuid,uuid,date,text,text,uuid,jsonb)"
@@ -1102,10 +1102,28 @@ test("anonymous clients cannot execute journal-posting RPCs while authenticated 
 
 
 test("purchase creation RLS policy is limited to authenticated owners", () => {
-  const migration = readFileSync(new URL("../supabase/migrations/20261213141500_restrict_purchase_insert_to_authenticated.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/20261213141439_restrict_purchase_insert_to_authenticated.sql", import.meta.url), "utf8");
   assert.ok(migration.includes('ALTER POLICY "purchases_owner_insert"'));
   assert.ok(migration.includes("ON public.purchases"));
   assert.ok(migration.includes("TO authenticated"));
   assert.ok(migration.includes("'anon' = ANY(roles)"));
   assert.ok(migration.includes("'authenticated' = ANY(roles)"));
+});
+
+
+test("sale sync RPCs preserve idempotency and reject inactive products", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213142400_recover_inactive_product_sale_sync_guards.sql", import.meta.url), "utf8");
+  for (const functionName of ["shericeri_sync_sale_cart", "shericeri_sync_sale_stock"]) {
+    const start = migration.indexOf("CREATE OR REPLACE FUNCTION public." + functionName + "(");
+    assert.ok(start >= 0, "Missing recovered function " + functionName);
+    const next = migration.indexOf("CREATE OR REPLACE FUNCTION public.", start + 1);
+    const block = migration.slice(start, next < 0 ? migration.length : next);
+    assert.ok(block.includes("private.user_can_access_merchant"), functionName + " must enforce merchant permissions");
+    assert.ok(block.includes("v_product_inactive"), functionName + " must inspect inactive-product status");
+    assert.ok(block.includes("An inactive product cannot be sold"), functionName + " must reject inactive products");
+    assert.ok(block.includes("already_recorded"), functionName + " must preserve retry idempotency");
+  }
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.shericeri_sync_sale_cart"));
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.shericeri_sync_sale_stock"));
+  assert.ok(migration.includes("TO authenticated"));
 });
