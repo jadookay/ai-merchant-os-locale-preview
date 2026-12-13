@@ -47,6 +47,7 @@ jobs:
           SOURCE_SHA="$SOURCE_SHA" node --input-type=module <<'NODE'
           import fs from 'node:fs';
           import assert from 'node:assert/strict';
+          // A pending or failed source check holds the mirror; the next scheduled poll retries the same source branch.
           const required = [
             'regression',
             'localization-release-gate',
