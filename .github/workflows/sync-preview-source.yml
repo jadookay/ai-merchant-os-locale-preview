@@ -1,0 +1,93 @@
+name: Sync isolated AIBOSX preview source
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/sync-preview-source.yml
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out fallback repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: fallback
+
+      - name: Check out latest isolated source branch
+        uses: actions/checkout@v4
+        with:
+          repository: jadookay/ai-merchant-os
+          ref: feature/atomic-localization-release-2026-12-12
+          path: upstream
+          persist-credentials: false
+
+      - name: Mirror app and supporting release evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd fallback
+
+          # The live Pages app is the isolated preview only.
+          rsync -a --delete ../upstream/preview-live/ preview-live/
+          rsync -a --delete ../upstream/locales/ locales/
+
+          # Preserve locally-added reconciliation evidence while refreshing source docs/tests.
+          mkdir -p docs tests scripts
+          rsync -a ../upstream/docs/ docs/
+          rsync -a ../upstream/tests/ tests/
+          rsync -a --delete ../upstream/scripts/ scripts/
+
+          # Keep backend and platform source as reference material, not deployable Pages paths.
+          mkdir -p source-snapshot
+          rm -rf source-snapshot/supabase source-snapshot/android source-snapshot/legacy-preview source-snapshot/workflows source-snapshot/root
+          mkdir -p source-snapshot/root
+          rsync -a ../upstream/supabase/ source-snapshot/supabase/
+          rsync -a ../upstream/android/ source-snapshot/android/
+          rsync -a ../upstream/preview/ source-snapshot/legacy-preview/
+          rsync -a ../upstream/.github/workflows/ source-snapshot/workflows/
+
+          # Preserve root-level source artifacts separately; never replace the Pages redirect.
+          find ../upstream -maxdepth 1 -type f -exec cp -t source-snapshot/root/ {} +
+          cat > source-snapshot/README.md <<'EOF'
+          # AIBOSX isolated source snapshot
+
+          This directory contains source/reference material mirrored from the isolated
+          preview candidate branch. It is not a deployment target.
+
+          - The runnable static preview is in /preview-live/.
+          - Locale packs and audits are in /locales/ and /docs/.
+          - Regression tests and scripts are retained for review.
+          - Supabase migrations and Edge Function source under /source-snapshot/supabase/
+            are reference-only. This workflow does not deploy them or change any database.
+          - Android and legacy preview files are reference-only.
+          - Amatavida/private-project files and diagnostic ZIP archives are intentionally excluded.
+          - The root index.html of this repository remains the fallback redirect.
+          EOF
+
+          {
+            echo "# Mirrored source snapshot"
+            echo
+            echo "- Source repository: https://github.com/jadookay/ai-merchant-os"
+            echo "- Source branch: feature/atomic-localization-release-2026-12-12"
+            echo "- Source commit: $(git -C ../upstream rev-parse HEAD)"
+            echo "- Synced at: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- Scope: preview app, locale packs, docs, tests, scripts, Android/backend reference files"
+            echo "- Exclusions: Amatavida/private-project files and diagnostic ZIP archives"
+            echo "- Safety: no PR merge, production deployment, Supabase migration, or database write"
+          } > SOURCE_SNAPSHOT.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add preview-live locales docs tests scripts source-snapshot SOURCE_SNAPSHOT.md
+          if git diff --cached --quiet; then
+            echo "No source changes to sync."
+          else
+            git commit -m "Sync latest isolated AIBOSX preview source and release evidence"
+            git push origin main
+          fi
