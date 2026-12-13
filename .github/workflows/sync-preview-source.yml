@@ -2,6 +2,7 @@ name: Sync unified preview source
 
 on:
   workflow_dispatch:
+  # Poll the canonical integration branch every five minutes; every mirror records its exact source SHA.
   schedule:
     - cron: "*/5 * * * *"
   push:
