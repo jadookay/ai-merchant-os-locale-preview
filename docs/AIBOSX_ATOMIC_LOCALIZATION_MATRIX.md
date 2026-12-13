@@ -8,17 +8,17 @@
 | Locale | Dictionary/source status | Product activation | Shericeri text/voice | Release status |
 |---|---|---|---|---|
 | English (en) | Source language | Enabled | Existing English routes | Available |
-| Kinyarwanda (rw) | 1,265-key versioned draft pack; 148 new dynamic drafts plus 102 existing translations reconciled | Disabled by fail-closed gate | Exception fallbacks traced; native/voice review pending | Blocked pending sign-off and runtime validation |
-| French (fr) | 1,265-key versioned draft pack; key/placeholder parity checks pass | Disabled by fail-closed gate | Exception fallbacks traced; native/voice review pending | Blocked pending sign-off and runtime validation |
-| Kiswahili (sw) | 1,265-key versioned draft pack; key/placeholder parity checks pass | Disabled by fail-closed gate | Full STT/TTS and native voice review pending | Blocked pending sign-off and runtime validation |
+| Kinyarwanda (rw) | 1,276-key versioned draft pack; 148 dynamic drafts plus 102 existing callsites reconciled | Selectable only in isolated preview review mode | Exception paths traced; native/voice review pending | Draft; not production-approved |
+| French (fr) | 1,276-key versioned draft pack; key/placeholder parity checks pass | Selectable only in isolated preview review mode | Exception paths traced; native/voice review pending | Draft; not production-approved |
+| Kiswahili (sw) | 1,276-key versioned draft pack; key/placeholder parity checks pass | Selectable only in isolated preview review mode | Full STT/TTS and native voice review pending | Draft; not production-approved |
 
-The fail-closed guard is a safety measure, not completion of localization. It prevents users from activating a partially translated interface while the language packs are being built and reviewed. Existing partial translations are retained in source for further work, but must not be represented as release-ready.
+The production fail-closed policy remains. The explicit aibos_locale_review=1 flag permits these draft packs to be selected only on the isolated Netlify Deploy Preview or GitHub Pages preview host. The packs remain status=draft, complete=false and productionEnablement=false; preview selection is for review, not a claim of language support or production readiness.
 
-## Atomic locale bundle contract (validator and versioned offline cache implemented; runtime/device validation pending)
+## Atomic locale bundle contract (V3 runtime integrated; production release gates pending)
 
 A language pack must be versioned and contain every required namespace. The application validates the complete pack before changing the active locale. If validation fails, the current locale remains active, the attempted locale is not persisted, and the user receives a clear message.
 
-**Implementation status:** the V3 runtime now has a versioned manifest/pack loader that will load and validate all three locale packs before activation once a manifest is approved, preflights UI mutations, and writes pack data plus the active manifest in one IndexedDB read/write transaction. It retains a previous-manifest pointer and has a rollback transaction for activation failure. Static regression tests cover the transaction and rollback contract. Browser-level offline failure injection, cache quota/process-termination testing and physical-device verification remain outstanding. The current RC6 manifest and packs remain draft/incomplete, so rw/fr/sw cannot activate.
+**Implementation status (PR #104):** the V3 runtime is integrated into the unified V14.5 application. It loads the versioned manifest and all three locale packs, validates version/key alignment and placeholders before activation, commits pack data plus the active-manifest pointer in one IndexedDB read/write transaction, and retains a previous pointer for rollback if activation fails. The runtime can use a previously validated compatible cache offline. The explicit review flag allows draft selection only on isolated preview hosts. PR #104 CI passed the localization release gate and browser atomic-cache/offline failure-injection suite. Real-device offline recovery, cache-quota/process-termination testing, rendered document verification and native/voice review remain open.
 
 A successful locale switch is one coordinated change to:
 - UI text, headings, navigation, labels, buttons, tooltips, placeholders and accessibility labels.
@@ -77,18 +77,19 @@ A successful locale switch is one coordinated change to:
 ## Implementation note
 
 The preview localization runtime uses the V3 fail-closed bundle gate. It now:
-- Enables only the complete English source locale.
-- Rejects incomplete Kinyarwanda, French and Kiswahili locale activation.
-- Retains the active language if an incomplete language is requested.
-- Validates the complete versioned bundle and rejects missing/extra keys or version mismatch before activation.
-- Exposes locale status and coverage diagnostics through window.AIBOS_I18N.getLocaleStatus() and getCoverageReport().
+- English remains the default and production-safe locale.
+- On the isolated preview host only, the explicit aibos_locale_review=1 flag permits draft rw/fr/sw packs to be selected for review.
+- Outside that isolated review context, incomplete or unapproved packs remain unavailable and English is retained.
+- The runtime validates the complete versioned bundle, all 1,276 keys per pack, key parity, non-empty translations and compatible versions before activation.
+- Pack writes and active-manifest pointer updates are atomic; activation failure rolls the pointer back to the prior pack.
+- Locale status and aggregate coverage diagnostics are exposed through window.AIBOS_I18N.getLocaleStatus() and getCoverageReport().
 
-This is deliberately restrictive until complete bundles are available. It does not mean the three non-English packs are implemented, reviewed or ready.
+Preview selection does not make a locale production-ready. Human terminology review, voice review, rendered-document validation and real-device offline recovery remain release gates.
 
 
-## V14.5.0-rc.2 engineering progress (12 Dec 2026)
+## Historical V14.5.0-rc.2 engineering baseline (12 Dec 2026; superseded by the RC6 integration status above)
 
-The first reproducible source inventory and draft locale packs are now committed on the isolated localization branch.
+The following table records the initial rc.2 baseline and is retained for audit history; it is not the current RC6 implementation status.
 
 | Workstream | Current evidence | Status |
 |---|---|---|
@@ -102,7 +103,7 @@ The first reproducible source inventory and draft locale packs are now committed
 | Offline pack lifecycle | No complete version-compatible locale cache/rollback implementation yet | Pending |
 | Shericeri voice parity | Existing English/French and partial Kinyarwanda paths remain | Per-device language, STT/TTS and voice review pending |
 
-**Important interpretation:** zero missing keys in the current Kinyarwanda/French draft packs means only that the draft covers this v1 inventory. It is not proof that every dynamic JavaScript message, backend-generated response, PDF/print string, AI response or voice interaction has been localized. The packs remain status draft and complete false; human and voice review are not approved. The product language selector remains fail-closed for rw/fr/sw.
+**Important interpretation:** zero missing keys in the current Kinyarwanda/French draft packs means only that the draft covers this v1 inventory. It is not proof that every dynamic JavaScript message, backend-generated response, PDF/print string, AI response or voice interaction has been localized. The packs remain status draft and complete false; human and voice review are not approved. The production language selector remains fail-closed for rw/fr/sw; only the isolated preview review flag permits draft selection.
 
 ### Work plan 1–6
 
@@ -211,20 +212,19 @@ Kiswahili draft batch 9 plus the final exact-key correction now covers all 1,088
 A read-only catalog scan of the isolated preview database found 59 functions containing `RAISE EXCEPTION` (38 public, 21 private) and 304 occurrences (221 public, 83 private). The client directly invokes 16 unique database RPC functions. The sync error helper preserves raw `err.message` and the outbox connectivity summary can display it; four immediate error paths also append raw database messages to toasts/status text. This means both actionable validation and internal integrity/reconciliation messages are potential localization surfaces. The new `locales/database-message-audit.v14.5.0-rc.2.json` records the catalog counts, RPC callsites, propagation sinks and representative categories. Internal integrity exceptions must remain diagnostic and must not be blindly translated or exposed as user instructions. No database or application runtime code was changed.
 
 
-## V14.5.0-rc.6 progress reconciliation (13 Dec 2026)
+## V14.5.0-rc.6 unified preview integration update (13 Dec 2026)
 
-This section supersedes earlier RC1–RC4 estimates above where they describe work as still pending.
+This section supersedes the earlier RC6 estimates where they describe work as still pending. It reflects the unified PR #104 source branch.
 
-| Workstream | RC6 evidence | Current status |
+| Workstream | Current RC6 evidence | Current status |
 |---|---|---|
-| Canonical inventory | 1,265 keys across the same three versioned packs; all packs have matching key sets and placeholder parity | Static coverage passes; machine-assisted drafts only |
-| Dynamic strings | 251 user-facing candidates reconciled: 148 newly drafted strings plus 102 pre-existing translations; 250 unique user-facing candidates covered and one non-callsite composite excluded | Zero unresolved user-facing candidates; native semantic review pending |
-| Existing callsites | 102 entries checked against source evidence; 101 exact source-callsite matches and one contextual-only candidate; all three locale values match the packs | Source-presence check complete; contextual/native review pending |
-| Exception paths | 106 candidates traced through same-function/caller catches or safe localized fallbacks; zero raw merchant-facing exception exposures in the static trace | Static trace complete; runtime failure injection pending |
-| Generated documents | Six active output surfaces, 75 label occurrences, 29 additional canonical keys; receipts, invoice/payment/supplier PDFs, statements and inventory movement report localized in source | Rendered PDF, thermal-printer, DOC/XLSX/CSV round-trip and native terminology checks pending |
-| Offline bundle | Versioned manifest/packs, single IndexedDB read/write commit, versioned cache keys and previous-manifest rollback | Static CI contract tests pass; browser offline failure injection and device tests pending |
-| Enablement | English remains the only enabled locale; all three non-English options remain disabled | Correct fail-closed state; do not enable yet |
+| Canonical inventory | 1,276 keys across the English source inventory and matching Kinyarwanda, French and Kiswahili packs; identical key sets and placeholder parity | Source-aligned; packs remain draft |
+| Dynamic strings | 148 new dynamic translation drafts plus 102 existing translation callsites verified; all 1,276 inventory keys present in each pack | Static inventory and key coverage pass; native semantic review pending |
+| Exception paths | 106 exception candidates traced through same-function/caller catches or safe localized fallbacks; zero raw merchant-facing exception exposures in the static trace | Static trace complete; runtime exception propagation validation remains open |
+| Generated documents | Six output surfaces, 75 label occurrences and 29 additional canonical keys; locale-aware receipt, invoice/payment/supplier PDF, statement and inventory movement labels implemented in source | Simulation tests pass; rendered PDF, thermal-printer, DOC/XLSX/CSV round-trip and native terminology checks remain open |
+| Offline bundle | Versioned manifest/packs, single IndexedDB read/write commit, versioned cache keys, previous-manifest rollback and cached compatible-pack fallback | Static and browser atomic-cache/offline failure-injection CI pass; real-device recovery, quota and process-termination tests remain open |
+| Enablement | English is default and production-safe; rw/fr/sw can be selected only on isolated preview hosts with aibos_locale_review=1 | Preview review enabled; productionEnablement=false and all three packs remain draft/incomplete |
 
-CI evidence on the RC6 source commit: 29/29 localization release-gate tests passed and 313/313 repository regression tests passed. The static release audit reports zero missing static strings and zero missing required pack keys, but releaseReady remains false because human language review, voice review and runtime/device validation are not approved.
+CI evidence on the current PR #104 head: regression, localization release, review-workbook, static, browser atomic-cache/offline failure-injection, browser smoke and Windows Chromium checks all passed. The release audit still reports releaseReady=false by design because human language approval, voice approval, rendered-document verification and real-device offline recovery remain outstanding.
 
-Safety boundary: this increment changes localized presentation strings, document labels and release metadata only. Transaction recording, payment allocation, inventory posting, journal posting, accounting formulas and outbox/sync idempotency were not changed.
+Safety boundary: the unified preview preserves transaction recording, payment allocation, inventory posting, journal posting, accounting formulas and offline outbox/sync idempotency. The integrated staff phone/email PIN sign-in preserves the server-side identifier contract. No production merge, production deployment or production database write is part of this release.

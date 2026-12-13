@@ -1,7 +1,7 @@
 canonical_repository=jadookay/ai-merchant-os
 canonical_branch=integration/unified-preview-localization-2026-12-13
-canonical_commit=5ccef469b932faf11d0063c1530ed6a270cbe286
-canonical_tree=8b7c801aeff935a69e6d39e5c7a90179562c0ad9
+canonical_commit=188e8553eb2ebbc01bcbdfd602673c0dc7a3857a
+canonical_tree=a67f5e40c929ee5b366562309c7566d3a1bf75ac
 preview_app_blob=bebceab90a679d8bbb13043dade2964f1f624bfa
 netlify_target=Deploy Preview #104 (subject to Netlify deploy capacity)
-mirrored_at_utc=2026-12-13T13:16:28Z
+mirrored_at_utc=2026-12-13T13:20:57Z
