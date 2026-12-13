@@ -1,49 +1,39 @@
 # AIBOSX PR integration audit — 2026-12-13
 
-## Active preview composition
-- Runtime baseline: PR #98 head 8f883d538274084a0008923c47ca4184837e948a
-  on roadmap/rwanda-competitive-build-2026-12-12.
-- Localization evidence: PR #100 head c221f2c738f5561b6708bb2a2c5fb506e68b11de.
-- PR #100 is 314 commits ahead and 77 commits behind the PR #98 roadmap head.
-  Its app and team-access files are not substituted for the newer PR #98 versions.
-- PR #100 locale packs remain draft/disabled. The language-review workbook is standalone/read-only and does not activate runtime packs. The active PR98 app has no PR100 manifest loader; the sourceBlobSha in the draft manifest does not match the active app, so runtime localization integration remains a release gate.
-- PR #100 conflicting app, team-access, regression-test and workflow versions
-  are retained under /source-snapshot/localization-branch/ for review.
-- PR #98 migration reconciliation report is retained in /docs/.
+## Unified preview
+- Canonical integration PR: [#104](https://github.com/jadookay/ai-merchant-os/pull/104), branch `integration/unified-preview-localization-2026-12-13`.
+- Runtime baseline: latest PR #98 V14.5 preview branch.
+- Localization: PR #100 V3 atomic locale loader, three draft packs, review workbook, 1,276-key source inventory, dynamic call-site/exception/document audits.
+- Authentication: PR #103 staff PIN phone-or-email identifier change, using the existing preview Edge Function identifier contract.
+- Contractor capability from the PR98 preview baseline is retained; no duplicate production-only PR94 code was layered over it.
+- PR95 privacy and terms drafts remain review-only pending legal review; no legal consent flow is claimed approved.
 
-## Open PR disposition
-| PR | Current topic | Disposition |
-|---|---|---|
-| #100 | Atomic localization, draft packs and CI gates | Locale packs, audits, workbook, scripts and unique tests included; conflicting app/backend variants retained separately. |
-| #98 | V14.5.0 RC1 isolated preview | Active preview baseline only; not merged to production. |
-| #96 | Earlier preview/roadmap branch | Same candidate head as #98; superseded by #98 baseline. |
-| #103 | Staff PIN sign-in with phone or email | Review-only candidate; regression CI passed, but draft PR is not silently integrated. |
-| #95 | Rwanda privacy/terms and signup consent | Legal pages and app variant retained for review; not activated pending legal and consent-flow review. |
-| #94 | Production contractors/consultants | Review-only production PR; preview contractor feature already exists in the preview stream. |
-| #90 | V14.4.94 isolated preview | Superseded by V14.5.0 preview candidate. |
-| #61 | Classified cash flow translation | Open older PR; classified cash-flow presentation is already present in the PR98 preview app. |
-| #51 | Decimal quantities, timestamps and multilingual layout | Older draft; do not layer over newer preview without a fresh diff. |
-| #49 | Financial reporting/accounting integrity | Older draft; compare against current PR98 report and ledger safeguards before reuse. |
-| #48 | Income statement presentation | Older draft; current PR98 financial report is the preview baseline. |
-| #37 | Staff access and atomic transaction accounting | Older draft; superseded by later preview security and transaction safeguards. |
-| #11 | Regression coverage documentation | Older open PR; current test/workflow sources retained. |
-| #8, #7, #6, #5 | Earlier security/offline release-hardening PRs | Historical candidates; not independently layered onto the current preview. |
+## Integration decisions
+- The PR98 and PR100 app files were reconciled against their common base. Non-overlapping changes were combined; overlapping areas were resolved in favor of the newer PR98 implementation.
+- The older PR100 cash deletion handler was not used. The audited PR98 cash void/reversal workflow, source retention and reversal journal path remain intact.
+- Ten additional financial-report static labels were added to the inventory and all three draft packs, increasing the inventory from 1,266 to 1,276 keys.
+- Manifest, packs, source inventory and RC6 release audit artifacts point to the exact integrated application blob SHA.
+- PR100's old root app, team-access backend and conflicting regression workflow were not copied over the newer PR98 source.
 
-## Recent merged work represented by the current source stream
-- #102 fail-closed backup import; #99 SECURITY DEFINER/RPC hardening; #97 preview release index.
-- #93 Cash/MoMo/Credit POS; #92 Android API 36; #91 preview reconciliation.
-- #89 payment methods/reporting; #88 contractors preview; #87/#86 Rwanda payroll.
-- #85/#84 purchase sync verification; #83 inventory reconciliation warnings; #82 cost correction.
-- #81/#80 opening-stock recovery and retry integrity; #79 live report refresh.
-- #78/#77/#74 staff/owner authentication test fixes; #73 phone authentication.
-- #72 Android wrapper; #71 accounting/legal-name reconciliation; #70 ledger regressions.
-- #68 multilingual UI and purchase-accounting sync.
+## Verification
+- Unified static regression suite: passed.
+- Owner/staff phone-or-email authentication tests: passed.
+- Accounting, inventory, backup/restore and offline regression suites: passed.
+- Localization inventory, call-site, exception, document-output and read-only review-workbench tests: passed.
+- Inline preview JavaScript syntax test: passed.
+- Browser offline/atomic locale-cache failure-injection suite: passed.
+- CI run: https://github.com/jadookay/ai-merchant-os/actions/runs/49100256606
 
-## Safety boundaries
-- No PR was merged by this synchronization.
-- No production deployment or production Supabase access/write was performed.
-- Supabase source files are archived for review only; no migration is replayed.
-- Financial transaction recording, payment allocation, inventory, journal posting,
-  accounting formulas, offline outbox, synchronization and idempotency are not
-  modified by this mirror workflow.
-- Draft languages remain disabled; no language is represented as production-ready.
+## Remaining review gates
+- Native terminology review by fluent speakers.
+- Shericeri voice, native PDF/Word/Excel rendering and thermal-printer checks.
+- Real Android device recovery and live multi-device concurrency tests.
+- Live Supabase RLS/Auth negative tests.
+- Legal review and approval of PR95 privacy/terms drafts.
+
+## Deployment model
+- Netlify Deploy Preview #104 follows commits to the canonical PR #104 branch when Netlify deploy capacity is available. Netlify is a build target, not a second source-control repository.
+- This GitHub Pages fallback polls the same canonical branch every five minutes and supports manual synchronization.
+- Each fallback mirror commit records the exact canonical source commit in `SOURCE_COMMIT.txt`.
+- A successful fallback mirror commit triggers GitHub Pages deployment.
+- No production merge, production deployment, Supabase migration replay or production database write is performed by this integration.
