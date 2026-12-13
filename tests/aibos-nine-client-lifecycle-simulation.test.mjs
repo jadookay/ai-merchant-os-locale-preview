@@ -91,19 +91,18 @@ test('offline queue is not applied until reconnect, then each queued event is ap
   assert.equal(w.sales.filter(x=>x.id===queued.id).length,1);
 });
 
-test('preview localization audit keeps draft packs visibly separate from production readiness', () => {
+test('preview localization audit confirms current gap instead of claiming complete four-language support', () => {
   const localeBlock=app.slice(app.indexOf('/* AIBOS_I18N_V2'),app.indexOf('</script>',app.indexOf('/* AIBOS_I18N_V2')));
-  assert.ok(localeBlock.includes('const localeBundleStatus={en:{complete:true'));
-  assert.ok(localeBlock.includes('rw:{complete:false'));
-  assert.ok(localeBlock.includes('fr:{complete:false'));
-  assert.ok(localeBlock.includes('sw:{complete:false'));
-  assert.ok(localeBlock.includes('let supported=Object.keys(localeBundleStatus).filter'));
-  assert.ok(localeBlock.includes('function isIsolatedLocaleReviewPreview(){'));
-  assert.ok(localeBlock.includes("new URLSearchParams(location.search).get('aibos_locale_review')==='1'"));
-  assert.ok(localeBlock.includes("if(!localeBundleStatus[lang]?.complete&&!localeBundleStatus[lang]?.reviewAvailable)throw new Error"));
-  assert.ok(localeBlock.includes("throw new Error('Required translation key is missing for"));
-  assert.ok(app.includes('<option value="en">English</option><option value="rw">Ikinyarwanda</option><option value="fr">Français</option><option value="sw">Kiswahili</option>'));
-  assert.ok(app.includes("option.disabled=option.value!=='en'&&!supported.includes(option.value);"));
+  assert.match(localeBlock,/const localeBundleStatus=\{en:\{complete:true/);
+  assert.match(localeBlock,/rw:\{complete:false/);
+  assert.match(localeBlock,/fr:\{complete:false/);
+  assert.match(localeBlock,/sw:\{complete:false/);
+  assert.match(localeBlock,/const supported=Object\.keys\(localeBundleStatus\)\.filter/);
+  assert.match(localeBlock,/if\(!localeBundleStatus\[lang\]\?\.complete\)throw new Error/);
+  assert.match(localeBlock,/throw new Error\('Missing required translation key/);
+  assert.match(app,/<option value="en">English<\/option><option value="rw" disabled>/);
+  assert.match(app,/<option value="fr" disabled>/);
+  assert.match(app,/<option value="sw" disabled>/);
 });
 
 test('the real app retains the existing offline durable-write guard and cross-tab sync lock', () => {

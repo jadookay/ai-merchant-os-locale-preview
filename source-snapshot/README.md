@@ -1,13 +1,14 @@
 # AIBOSX isolated source snapshot
 
-This directory contains source/reference material mirrored from the isolated
-preview candidate branch. It is not a deployment target.
+The active static preview is /preview-live/. This directory is reference-only.
+Supabase migrations/Edge Functions, Android files and workflows are not deployed
+by GitHub Pages and are not applied to any database.
 
-- The runnable static preview is in /preview-live/.
-- Locale packs and audits are in /locales/ and /docs/.
-- Regression tests and scripts are retained for review.
-- Supabase migrations and Edge Function source under /source-snapshot/supabase/
-  are reference-only. This workflow does not deploy them or change any database.
-- Android and legacy preview files are reference-only.
-- Amatavida/private-project files and diagnostic ZIP archives are intentionally excluded.
-- The root index.html of this repository remains the fallback redirect.
+The current PR98 roadmap candidate supplies the app/backend baseline.
+PR100 localization evidence is kept separately. Its conflicting app and
+backend variants are preserved under /source-snapshot/localization-branch/
+because PR100 is substantially diverged from the current PR98 branch.
+
+Open PR candidates #103, #95 and #94 are stored under /review-candidates/
+and are not integrated into the active preview. Amatavida/private-project
+files and diagnostic ZIP archives are intentionally excluded.

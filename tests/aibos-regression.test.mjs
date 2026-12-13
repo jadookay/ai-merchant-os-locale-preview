@@ -5,6 +5,7 @@ import { Script } from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const quickService = readFileSync(new URL("../supabase/functions/quick-service/index.ts", import.meta.url), "utf8");
+const previewFixtures = readFileSync(new URL("../supabase/functions/preview-test-fixtures/index.ts", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
 const previewHtml = readFileSync(new URL("../preview-live/index.html", import.meta.url), "utf8");
 const previewServiceWorker = readFileSync(new URL("../preview-live/shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
@@ -451,15 +452,13 @@ test("preview localization covers recently identified navigation, payments and s
   ]) assert.ok(previewHtml.includes(value), "Missing preview translation: "+value);
 });
 
-test("preview locale runtime exposes an atomic language gate and an isolated draft-review path", () => {
-  assert.ok(previewHtml.includes('<option value="en">English</option><option value="rw">Ikinyarwanda</option><option value="fr">Français</option><option value="sw">Kiswahili</option>'));
-  assert.ok(previewHtml.includes('function isIsolatedLocaleReviewPreview(){'));
-  assert.ok(previewHtml.includes('reviewAvailable:reviewOnly'));
-  assert.ok(previewHtml.includes("new URLSearchParams(location.search).get('aibos_locale_review')==='1'"));
-  assert.ok(previewHtml.includes("option.disabled=option.value!=='en'&&!supported.includes(option.value);"));
-  assert.match(previewHtml,/window\.AIBOS_I18N=\{version:'3',getLanguage:.*?setLanguage:applyLanguage/s);
-  assert.match(previewHtml,/getLocaleStatus:/);
-  assert.match(previewHtml,/window\.dispatchEvent\(new CustomEvent\('aibos:languagechange'/);
+test("preview locale runtime exposes an atomic language gate and only activates validated bundles", () => {
+  assert.match(previewHtml, /<option value="en">English<\/option><option value="rw" disabled>/);
+  assert.match(previewHtml, /<option value="fr" disabled>/);
+  assert.match(previewHtml, /<option value="sw" disabled>/);
+  assert.match(previewHtml, /window\.AIBOS_I18N=\{version:'2',getLanguage:.*?setLanguage:applyLanguage/s);
+  assert.match(previewHtml, /getLocaleStatus:/);
+  assert.match(previewHtml, /window\.dispatchEvent\(new CustomEvent\('aibos:languagechange'/);
 });
 
 test("invoice and payment receipt PDFs also load the PDF engine before use", () => {
@@ -505,8 +504,7 @@ test("language switching translates dynamically rendered nodes, form attributes 
   assert.ok(previewHtml.includes("function renderReports()"));
   assert.ok(previewHtml.includes("sheriLocalized('Historical inventory valuation is not available"));
   assert.ok(previewHtml.includes("function sheriSyncLangSelectors(source)"));
-  assert.ok(previewHtml.includes("App display language is independent from Shericeri speech language"));
-  assert.doesNotMatch(previewHtml,/window\.AIBOS_I18N\?\.setLanguage\?\.\(appLang\)/);
+  assert.ok(previewHtml.includes("window.AIBOS_I18N?.setLanguage?.(appLang)"));
 });
 
 test("received purchases require a supplier and linked purchase payments roll into the matched bill balance", () => {
@@ -938,7 +936,7 @@ test("preview inventory write-off reporting preserves as-of-date reversal treatm
   assert.equal(calculate("inventory_adjustment","6000","2026-11-01","2026-11-12"),0);
 });
 
-test("offline outbox defers expense and cash source deletion until the exact accounting reversal is synced", () => {
+test("offline outbox defers expense deletion and cash voiding until the exact accounting reversal is synced", () => {
   const start=previewHtml.indexOf("const pendingDependencies=(await sheriGetAll('outbox')).filter(x=>x.key!==item.key)");
   const end=previewHtml.indexOf("const isEarlier=(dependency)=>",start);
   assert.ok(start>=0&&end>start,"outbox dependency guard must exist");
@@ -946,7 +944,7 @@ test("offline outbox defers expense and cash source deletion until the exact acc
   assert.ok(guard.includes("pending.type==='accounting_journal_batch'"));
   assert.ok(guard.includes("entry.source_type===sourceType&&entry.source_id===sourceId"));
   assert.ok(guard.includes("op.type==='expense_delete'&&hasPendingReversal('expense_delete',op.id)"));
-  assert.ok(guard.includes("op.type==='cash_delete'&&hasPendingReversal('cash_entry_delete',op.id)"));
+  assert.ok(guard.includes("op.type==='cash_void'&&hasPendingReversal('cash_entry_delete',op.id)"));
 });
 
 test("complete business insight mode uses only supplied records and selected language", () => {
@@ -960,4 +958,125 @@ test("complete business insight mode uses only supplied records and selected lan
   assert.ok(handler.includes("languageInstruction"));
   assert.ok(handler.includes("complete: choice?.finish_reason !== \"length\""));
   assert.ok(previewHtml.includes("mode:'business_insight'"));
+});
+
+
+test("preview financial statement status stays stable between transaction events and coalesces realtime bursts", () => {
+  const start=previewHtml.indexOf("async function sheriRunRealtimeRefresh");
+  const end=previewHtml.indexOf("async function onAuthed",start);
+  assert.ok(start>=0&&end>start,"coalesced financial refresh handler must exist");
+  const realtime=previewHtml.slice(start,end);
+  assert.ok(realtime.includes("sheriRealtimeRefreshInFlight"));
+  assert.ok(realtime.includes("sheriRealtimeRefreshQueued"));
+  assert.ok(realtime.includes("},650)"),"financial events must be debounced");
+  assert.ok(realtime.includes("event:'INSERT'")&&realtime.includes("event:'UPDATE'"));
+  for(const irrelevant of ["'shericeri_memory'","'merchant_members'","'merchant_device_sessions'","'budgets'"])
+    assert.ok(!realtime.includes(irrelevant),"non-financial table must not invalidate statement snapshot: "+irrelevant);
+  assert.ok(previewHtml.includes("accServerSnapshotRefreshing&&accServerSnapshotAuthoritative===true"));
+  assert.ok(previewHtml.includes("A new financial transaction was detected. Updating the ledger and statements"));
+  assert.ok(previewHtml.includes("A new transaction was detected. Updating statements"));
+});
+
+test("Android preview wrapper is isolated from production app identity and backend", () => {
+  const gradle = readFileSync(new URL("../android/app/build.gradle", import.meta.url), "utf8");
+  const manifest = readFileSync(new URL("../android/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+  const activity = readFileSync(new URL("../android/app/src/main/java/rw/jadookay/aibos/MainActivity.java", import.meta.url), "utf8");
+  assert.ok(gradle.includes("applicationId 'rw.jadookay.aibos.preview'"));
+  assert.ok(gradle.includes("versionName '14.5.0-rc1-preview'"));
+  assert.ok(manifest.includes('android:label="AIBOSX Preview"'));
+  assert.ok(activity.includes("https://deploy-preview-98--heartfelt-medovik-3587a8.netlify.app/preview-live/"));
+  assert.ok(!activity.includes("https://jadookay.github.io/ai-merchant-os/"));
+});
+
+
+test("preview fixture provisioning is isolated, owner-bound, and cleanup-verified", () => {
+  assert.ok(previewFixtures.includes('"https://deploy-preview-98--heartfelt-medovik-3587a8.netlify.app"'));
+  assert.ok(previewFixtures.includes('const TEST_DOMAIN = "aibosx-test.invalid"'));
+  assert.ok(previewFixtures.includes('const TEST_MARKER = "aibosx_preview_fixture_v1"'));
+  assert.ok(previewFixtures.includes('if (ownerId !== authData.user.id)'));
+  assert.ok(previewFixtures.includes('fixture_type: "owner"'));
+  assert.ok(previewFixtures.includes('fixture_type: "staff"'));
+  assert.ok(previewFixtures.includes('Number((verifyError as { status?: number }).status) !== 404'));
+  assert.ok(previewFixtures.includes('if (origin && origin !== cors["Access-Control-Allow-Origin"])'));
+  assert.ok(!previewFixtures.includes("SUPABASE_SERVICE_ROLE_KEY,\"service_role\""));
+});
+
+
+test("authenticated clients cannot directly delete posted sales or mutate posted journals", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213002429_enforce_append_only_sales_and_journals.sql", import.meta.url), "utf8");
+  for (const policy of [
+    'DROP POLICY IF EXISTS "own sales" ON public.sales',
+    'DROP POLICY IF EXISTS "shericeri own rows insert" ON public.journal_entries',
+    'DROP POLICY IF EXISTS "shericeri own rows update" ON public.journal_entries',
+    'DROP POLICY IF EXISTS "shericeri own rows delete" ON public.journal_entries',
+    'DROP POLICY IF EXISTS "shericeri own rows insert" ON public.journal_lines'
+  ]) assert.ok(migration.includes(policy), `Missing append-only policy removal: ${policy}`);
+  assert.ok(migration.includes("shericeri_sync_sale_stock"));
+  assert.ok(migration.includes("shericeri_void_sale"));
+  assert.ok(migration.includes("shericeri_sync_journal_batch"));
+});
+
+
+test("cash movements are voided with a retained source record and exact reversal, never hard-deleted", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213002816_void_cash_entries_instead_of_deleting.sql", import.meta.url), "utf8");
+  assert.ok(previewHtml.includes("type:'cash_void'"));
+  assert.ok(previewHtml.includes("cash.voided_at=sheriNow()"));
+  assert.ok(previewHtml.includes("cash.void_reason=reason.trim()"));
+  assert.ok(previewHtml.includes("sourceType:'cash_entry_delete'"));
+  assert.ok(previewHtml.includes("Voided cash movement has no exact accounting reversal"));
+  assert.ok(previewHtml.includes("filter(x=>!x.voided_at)"));
+  assert.ok(!previewHtml.includes("op.type==='cash_delete'"));
+  assert.ok(!previewHtml.includes(".from('cash_entries').delete()"));
+  assert.ok(migration.includes("DROP POLICY IF EXISTS \"cash_entries_owner_delete\""));
+  assert.ok(migration.includes("DROP POLICY IF EXISTS \"cash_entries_team_delete\""));
+});
+
+
+test("financial sources and master records do not expose direct authenticated delete policies", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213003129_remove_direct_delete_from_financial_records.sql", import.meta.url), "utf8");
+  for (const policy of [
+    'accounting_settings_team_delete','bank_accounts_team_delete','bills_team_delete',
+    'chart_of_accounts_team_delete','customers_team_delete','expenses_team_delete',
+    'invoices_team_delete','payments_team_delete','products_team_delete',
+    'recurring_transactions_team_delete','suppliers_team_delete','tax_rates_team_delete',
+    'shericeri own rows delete'
+  ]) assert.ok(migration.includes(policy), `Missing direct-delete policy removal: ${policy}`);
+});
+
+
+test("purchase quantity extensions use exact decimal multiplication before posting inventory and journals", () => {
+  const start=previewHtml.indexOf("function sheriExactQtyAmount");
+  const end=previewHtml.indexOf("\n\nlet session=null;",start);
+  assert.ok(start>=0&&end>start,"exact decimal multiplication helper must exist");
+  const helper=previewHtml.slice(start,end);
+  const exactMultiply=new Function(helper+"; return sheriExactQtyAmount;")();
+  assert.equal(exactMultiply(5,215457.70439999998,4),"1077288.5220");
+  assert.equal(exactMultiply(3,0.1,4),"0.3000");
+  assert.ok(previewHtml.includes("unit_cost:Number(unitCost).toFixed(4),total:sheriExactQtyAmount(qty,unitCost,4)"));
+});
+
+
+test("legacy owner-wide expense, product, purchase and supplier hard deletes are removed", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213003239_remove_legacy_owner_hard_delete_policies.sql", import.meta.url), "utf8");
+  for (const policy of ['own expenses','own products','purchases_owner_delete','suppliers_owner_delete']) {
+    assert.ok(migration.includes(policy), `Missing legacy owner policy removal: ${policy}`);
+  }
+});
+
+
+test("redundant owner RLS policies are consolidated onto permission-aware team policies", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213003334_remove_redundant_owner_rls_policies.sql", import.meta.url), "utf8");
+  for (const table of ['accounting_settings','audit_log','bank_accounts','bills','budgets','cash_entries','chart_of_accounts','customers','invoices','journal_entries','journal_lines','payments','purchases','recurring_transactions','suppliers','tax_rates']) {
+    assert.ok(migration.includes(`ON public.${table}`), `Missing owner-policy consolidation for ${table}`);
+  }
+  assert.ok(migration.includes("private.user_can_access_merchant"));
+});
+
+
+test("merchant RLS uses action-specific policies rather than broad ALL policies", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261213003408_split_merchant_rls_action_policies.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes('DROP POLICY IF EXISTS "own merchant row"'));
+  assert.ok(migration.includes('CREATE POLICY merchants_owner_insert'));
+  assert.ok(migration.includes('DROP POLICY IF EXISTS "merchant_members_manage"'));
+  for (const action of ['INSERT','UPDATE','DELETE']) assert.ok(migration.includes(`merchant_members_manage_${action.toLowerCase()}`));
 });
