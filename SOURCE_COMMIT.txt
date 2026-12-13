@@ -6,3 +6,4 @@ preview_app_blob=f4f6b1c9ee0269f0481ae319eae595414d6d1cfd
 netlify_target=Deploy Preview #104 (subject to Netlify deploy capacity)
 mirrored_at_utc=2026-12-13T17:53:00Z
 mirror_refresh_requested=true
+mirror_refresh_requested=true
