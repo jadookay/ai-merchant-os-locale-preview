@@ -9,6 +9,12 @@ const previewFixtures = readFileSync(new URL("../supabase/functions/preview-test
 const serviceWorker = readFileSync(new URL("../shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
 const previewHtml = readFileSync(new URL("../preview-live/index.html", import.meta.url), "utf8");
 const previewServiceWorker = readFileSync(new URL("../preview-live/shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
+const batchInventoryMigration = readFileSync(new URL("../supabase/migrations/20261213155921_batch_inventory_fefo_and_expiry_tracking.sql", import.meta.url), "utf8");
+const batchInventorySimulation = readFileSync(new URL("./batch-inventory-fefo.integration.sql", import.meta.url), "utf8");
+const offlineOutboxSimulation = readFileSync(new URL("./browser/offline-outbox-restart-recovery.mjs", import.meta.url), "utf8");
+const mobileMoneyMigrationTemplate = readFileSync(new URL("../supabase/migration-templates/mobile_money_statement_reconciliation.sql", import.meta.url), "utf8");
+const mobileMoneySimulation = readFileSync(new URL("./mobile-money-reconciliation.integration.sql", import.meta.url), "utf8");
+const mobileMoneyHardeningTemplate = readFileSync(new URL("../supabase/migration-templates/mobile_money_statement_reconciliation_hardening.sql", import.meta.url), "utf8");
 const expenseAccrualMigration = readFileSync(new URL("../supabase/migrations/20261121230000_expense_payment_accrual_workflow.sql", import.meta.url), "utf8");
 const expenseStatusMigration = readFileSync(new URL("../supabase/migrations/20261121233000_expense_payment_status.sql", import.meta.url), "utf8");
 const supplierBillMigration = readFileSync(new URL("../supabase/migrations/20261121234500_supplier_bill_account_classification.sql", import.meta.url), "utf8");
@@ -453,7 +459,7 @@ test("preview localization covers recently identified navigation, payments and s
 });
 
 test("preview locale runtime exposes an atomic draft-review gate without enabling production languages", () => {
-  assert.match(previewHtml, /const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1276/);
+  assert.match(previewHtml, /const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1286/);
   assert.match(previewHtml, /function isIsolatedLocaleReviewPreview\(\)/);
   assert.match(previewHtml, /function validateLocalePackSet\(manifest,packs,options=\{\}\)/);
   assert.match(previewHtml, /async function writeLocaleBundleAtomic\(manifest,packs\)/);
@@ -1126,4 +1132,68 @@ test("sale sync RPCs preserve idempotency and reject inactive products", () => {
   assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.shericeri_sync_sale_cart"));
   assert.ok(migration.includes("REVOKE ALL ON FUNCTION public.shericeri_sync_sale_stock"));
   assert.ok(migration.includes("TO authenticated"));
+});
+
+
+test("batch inventory uses protected FEFO ledger, expiry enforcement and offline cache", () => {
+  assert.match(batchInventoryMigration, /CREATE TABLE IF NOT EXISTS public\.product_batches/);
+  assert.match(batchInventoryMigration, /CREATE TABLE IF NOT EXISTS public\.inventory_batch_movements/);
+  assert.match(batchInventoryMigration, /ORDER BY b\.expiry_date ASC NULLS LAST/);
+  assert.match(batchInventoryMigration, /Expired inventory cannot be sold/);
+  assert.match(batchInventoryMigration, /'sale_void'/);
+  assert.match(batchInventoryMigration, /batch_id=coalesce\(batch_id,v_batch_id\)/);
+  assert.match(batchInventoryMigration, /ENABLE ROW LEVEL SECURITY/);
+  assert.match(batchInventoryMigration, /REVOKE ALL ON TABLE public\.product_batches/);
+  assert.match(batchInventoryMigration, /shericeri_list_merchant_product_batches/);
+  assert.match(batchInventoryMigration, /shericeri_update_product_batch/);
+
+  assert.match(previewHtml, /SHERI_LOCAL_DB_VERSION=15/);
+  assert.match(previewHtml, /sheriApplyLocalBatchOperation/);
+  assert.match(previewHtml, /shericeri_list_merchant_product_batches/);
+  assert.match(previewHtml, /shericeri_update_product_batch/);
+  assert.match(previewHtml, /async function receiveOSPurchase/);
+  assert.match(previewHtml, /Expired stock cannot be sold/);
+  assert.match(previewHtml, /showProductBatches/);
+
+  assert.match(batchInventorySimulation, /LOT-EARLY/);
+  assert.match(batchInventorySimulation, /Expired inventory cannot be sold/);
+  assert.match(batchInventorySimulation, /shericeri_void_sale/);
+  assert.match(offlineOutboxSimulation, /offline sale must consume the earliest-expiring batch first/);
+  assert.match(offlineOutboxSimulation, /offline batch depletion must survive restart/);
+});
+
+
+test("mobile money statement reconciliation is provider-aware, immutable and audit-only", () => {
+  assert.match(mobileMoneyMigrationTemplate, /payment_provider text/);
+  assert.match(mobileMoneyMigrationTemplate, /payment_reference text/);
+  assert.match(mobileMoneyMigrationTemplate, /payment_statement_imports/);
+  assert.match(mobileMoneyMigrationTemplate, /payment_statement_lines/);
+  assert.match(mobileMoneyMigrationTemplate, /payment_statement_matches/);
+  assert.match(mobileMoneyMigrationTemplate, /prevent_payment_statement_line_mutation/);
+  assert.match(mobileMoneyMigrationTemplate, /opening_balance numeric/);
+  assert.match(mobileMoneyMigrationTemplate, /closing_balance numeric/);
+  assert.match(mobileMoneyMigrationTemplate, /[Ss]tatement currency must match the merchant accounting currency/);
+  assert.match(mobileMoneyMigrationTemplate, /s\.payment_provider is not distinct from/);
+  assert.match(mobileMoneyMigrationTemplate, /s\.payment_reference is not distinct from/);
+  assert.match(mobileMoneyMigrationTemplate, /shericeri_import_payment_statement/);
+  assert.match(mobileMoneyMigrationTemplate, /shericeri_get_payment_statement_match_candidates/);
+  assert.match(mobileMoneyMigrationTemplate, /shericeri_match_payment_statement_line/);
+  assert.match(mobileMoneyMigrationTemplate, /shericeri_unmatch_payment_statement_line/);
+  assert.match(mobileMoneyMigrationTemplate, /shericeri_complete_payment_statement_import/);
+  const reconciliationFunctions = mobileMoneyMigrationTemplate.slice(
+    mobileMoneyMigrationTemplate.indexOf("CREATE OR REPLACE FUNCTION public.shericeri_import_payment_statement")
+  );
+  assert.doesNotMatch(reconciliationFunctions, /INSERT INTO public\.journal_entries|INSERT INTO public\.journal_lines/);
+
+  assert.match(mobileMoneySimulation, /AIRTEL-REF-001/);
+  assert.match(mobileMoneySimulation, /already_recorded/);
+  assert.match(mobileMoneySimulation, /duplicate_count/);
+  assert.match(mobileMoneySimulation, /balance_variance/);
+  assert.match(mobileMoneySimulation, /journal count/);
+  assert.match(mobileMoneyHardeningTemplate, /opening_balance numeric/);
+  assert.match(mobileMoneyHardeningTemplate, /payment_statement_lines_immutable/);
+  assert.match(mobileMoneyHardeningTemplate, /v_merchant_currency/);
+  assert.match(mobileMoneyHardeningTemplate, /ON CONFLICT \(merchant_id,provider,source_file_sha256\)/);
+  assert.match(mobileMoneyHardeningTemplate, /phone_amount_date/);
+  assert.match(mobileMoneyHardeningTemplate, /balance_variance/);
 });

@@ -553,7 +553,7 @@ window.ensurePdfJs=async function(){
       <div><label>Current stock</label><input id="pStock" type="number"></div>
       <div><label>Reorder level</label><input id="pReorder" type="number"></div>
       <div><label>Barcode (optional)</label><input id="pBarcode" placeholder="Scanned automatically, or type manually"></div>
-      <div><label>Expiration date (optional)</label><input id="pExpiry" type="date"></div>
+      <div><label>Opening-stock expiry date (optional)</label><input id="pExpiry" type="date"></div>
     </div>
     <div class="actions" style="margin-top:14px">
       <button id="prodFormBtn" class="btn" onclick="saveProduct()">Save product</button>
@@ -780,6 +780,8 @@ window.ensurePdfJs=async function(){
       <div><label>Product</label><select id="osPurchaseProduct"></select></div>
       <div><label>Quantity</label><input id="osPurchaseQty" type="number" min="1" value="1"></div>
       <div><label>Unit cost (<span data-currency-label>RWF</span>)</label><input id="osPurchaseCost" type="number" min="0" step="0.01"></div>
+      <div><label>Batch / lot number</label><input id="osPurchaseBatchNumber" type="text" maxlength="120" placeholder="Supplier batch number"></div>
+      <div><label>Expiry date (optional)</label><input id="osPurchaseExpiry" type="date"></div>
       <div><label>Due date (optional)</label><input id="osPurchaseDue" type="date"></div>
       <div><label>Status</label><select id="osPurchaseStatus"><option value="received">Received</option><option value="ordered">Ordered</option></select></div>
     </div><div class="actions" style="margin-top:12px"><button class="btn" onclick="addOSPurchase()">Record purchase</button></div><div id="osPurchaseSearchHost"></div><div id="osPurchaseTable" style="margin-top:12px"></div></div>
@@ -791,6 +793,7 @@ window.ensurePdfJs=async function(){
 
 <section id="businessOS" class="view">
   <div class="top"><div><h1>AIBOS Command Center</h1><div class="sub">Your AI-powered business control center. Choose a business function.</div></div></div>
+  <div id="sheriActionCentreLauncher"></div>
   <div class="grid3 aibos-command-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px"><button class="card hub-card" onclick="show('customers')"><h2>☺ Customer</h2><div class="sub">Customer records and customer invoices.</div></button><button class="card hub-card" onclick="show('suppliersPurchases')"><h2>📦 Suppliers &amp; Purchases</h2><div class="sub">Supplier records, supplier bills and restocking.</div></button><button class="card hub-card" onclick="show('expenses')"><h2>◉ Expenses</h2><div class="sub">Record and review business expenses.</div></button><button class="card hub-card" onclick="show('reports')"><h2>▤ Reports</h2><div class="sub">Sales, profit, cash flow and financial statements.</div></button><button class="card hub-card" onclick="show('money')"><h2>💰 Money</h2><div class="sub">Payments, cash, tax, accounts and bookkeeping.</div></button><button class="card hub-card" onclick="show('advisor')"><h2>✦ AI Advisor</h2><div class="sub">Ask questions about your business records.</div></button><button class="card hub-card" onclick="show('forecast')"><h2>📈 Forecast</h2><div class="sub">Sales trends, stock risk and practical forecasts.</div></button><button class="card hub-card" onclick="show('adjustments')"><h2>↩ Return</h2><div class="sub">Returns, refunds and discounts.</div></button><button class="card hub-card" onclick="show('businessInsight');generateOSInsight()"><h2>✦ AI Business Insight</h2><div class="sub">One integrated view of performance, risks and opportunities across your business.</div></button><button class="card hub-card" onclick="show('payroll')"><h2>👥 Payroll</h2><div class="sub">Employees, payroll estimates and Rwanda statutory obligations.</div></button><button class="card hub-card" onclick="show('contractors')"><h2>🧾 Contractors &amp; Consultants</h2><div class="sub">Independent providers, service invoices and withholding-tax controls.</div></button></div>
   <div class="notice"><b>AIBOS is working from your records.</b> The numbers shown across the app come from the same business data, whether recorded online or offline.</div>
   <div class="legacy-os" aria-hidden="true">
@@ -819,9 +822,12 @@ window.ensurePdfJs=async function(){
   <div class="card section"><div id="osAIInsight" aria-live="polite"><div class="sub">Open this page to generate an insight from your recorded business data.</div></div></div>
 </section>
 
+<section id="actionCentre" class="view"><div id="sheriActionCentreHost"></div></section>
+
 <section id="money" class="view">
   <div class="top"><div><h1>Money</h1><div class="sub">Track business money and review the reports generated from your records.</div></div><div class="actions"><button class="btn secondary" onclick="show('expenses')">Expenses</button><button class="btn" onclick="show('reports')">View reports</button></div></div>
   <div class="metrics" id="accMetrics"></div>
+  <div id="mobileMoneyReconciliationHost" class="section"></div>
   <div class="grid2 section">
     <div class="card"><h2>Receive / make payment</h2><div class="formgrid"><div><label>Payment type</label><select id="accPaymentType" onchange="accPaymentSourceOptions()"><option value="customer_receipt">Customer payment received</option><option value="supplier_payment">Supplier payment</option><option value="expense_payment">Pay recorded expense</option><option value="other_income">Other income</option><option value="other_expense">Other expense (ledger only)</option></select></div><div><label>Related invoice, bill or expense</label><select id="accPaymentSource"></select></div><div><label>Amount</label><input id="accPaymentAmount" type="number" min="0" step="0.01"></div><div><label>Cash / bank account</label><select id="accPaymentAccount"></select></div><div><label>Date</label><input id="accPaymentDate" type="date"></div><div><label>Reference</label><input id="accPaymentRef" placeholder="Receipt / transaction ref"></div></div><div class="actions" style="margin-top:12px"><button class="btn" onclick="accCreatePayment()">Record payment</button></div><div id="accPaymentSearchHost"></div><div id="accPaymentTable" style="margin-top:12px"></div></div>
     <div class="card"><h2>Cash & bank accounts</h2><div class="formgrid"><div><label>Account name</label><input id="accBankName" placeholder="Cash till / Bank account"></div><div><label>Type</label><select id="accBankType"><option value="cash">Cash</option><option value="bank">Bank</option><option value="mobile_money">Mobile money</option></select></div><div><label>Opening balance</label><input id="accBankOpening" type="number" min="0" step="0.01" value="0"></div></div><div class="actions" style="margin-top:12px"><button class="btn" onclick="accCreateBankAccount()">Add account</button></div><div id="accBankTable" style="margin-top:12px"></div><div class="sub" style="margin-top:10px">Reconciliation records the last date you checked the account against its statement.</div></div>
@@ -939,8 +945,10 @@ function sheriExactQtyAmount(quantity,unitAmount,scale=4){
 }
 
 let session=null;
-let state={merchant:null,products:[],sales:[],expenses:[],memory:[],customers:[],suppliers:[],purchases:[],cashEntries:[],budgets:[],accounts:[],journalEntries:[],journalLines:[],invoices:[],bills:[],payments:[],bankAccounts:[],taxRates:[],recurringTransactions:[],accountingSettings:null,auditLog:[],teamMembers:[],currentMembership:null};
+let state={merchant:null,products:[],sales:[],expenses:[],memory:[],customers:[],suppliers:[],purchases:[],productBatches:[],cashEntries:[],budgets:[],accounts:[],journalEntries:[],journalLines:[],invoices:[],bills:[],payments:[],bankAccounts:[],taxRates:[],recurringTransactions:[],accountingSettings:null,auditLog:[],teamMembers:[],currentMembership:null};
 let editingProductId=null;
+let selectedBatchProductId=null;
+let selectedProductBatchId=null;
 
 let advisorAvailable=null; // null=unknown, true/false once tested
 
@@ -948,7 +956,7 @@ let advisorAvailable=null; // null=unknown, true/false once tested
 // Durable local cache: IndexedDB is used instead of localStorage so business
 // records can survive offline sessions without bloating the synchronous store.
 const SHERI_LOCAL_DB='shericeri_offline_v13';
-const SHERI_LOCAL_DB_VERSION=14;
+const SHERI_LOCAL_DB_VERSION=15;
 let sheriOfflineDb=null;
 let sheriConnectivity=navigator.onLine?'online':'offline';
 let sheriSyncBusy=false;
@@ -1044,8 +1052,8 @@ function sheriOpenLocalDb(){
     let req;try{req=indexedDB.open(SHERI_LOCAL_DB,SHERI_LOCAL_DB_VERSION)}catch(_){sheriMemoryOnly=true;sheriSetStorageHealth('memory');finish(null);return;}
     req.onupgradeneeded=()=>{
       const db=req.result,tx=req.transaction;
-      for(const store of ['meta','merchants','products','sales','expenses','outbox','conflicts','memory','customers','suppliers','purchases','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','accountingSettings','auditLog'])if(!db.objectStoreNames.contains(store))db.createObjectStore(store,{keyPath:'key'});
-      try{tx.objectStore('meta').put({key:'schema',version:14,migrated_at:new Date().toISOString()})}catch(_){}
+      for(const store of ['meta','merchants','products','sales','expenses','outbox','conflicts','memory','customers','suppliers','purchases','productBatches','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','accountingSettings','auditLog','batches'])if(!db.objectStoreNames.contains(store))db.createObjectStore(store,{keyPath:'key'});
+      try{tx.objectStore('meta').put({key:'schema',version:15,migrated_at:new Date().toISOString()})}catch(_){}
     };
     req.onsuccess=()=>{sheriOfflineDb=req.result;sheriSetStorageHealth('durable');finish(req.result)};
     req.onerror=()=>{sheriMemoryOnly=true;sheriSetStorageHealth('memory');finish(null)};
@@ -1087,7 +1095,7 @@ async function sheriGetAll(store){const db=await sheriOpenLocalDb();if(!db)retur
 async function sheriDelete(store,key){const db=await sheriOpenLocalDb();if(!db){sheriMemoryStore(store).delete(key);return true;}return new Promise((resolve,reject)=>{const req=sheriTx(store,'readwrite').delete(key);req.onsuccess=()=>resolve(true);req.onerror=()=>reject(req.error)});}
 async function sheriClearMerchantLocalData(merchantId){
   if(!merchantId)return;
-  const stores=['merchants','products','sales','expenses','outbox','conflicts','memory','customers','suppliers','purchases','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','accountingSettings','auditLog'];
+  const stores=['merchants','products','sales','expenses','outbox','conflicts','memory','customers','suppliers','purchases','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','accountingSettings','auditLog','batches'];
   for(const store of stores){
     const rows=await sheriGetAll(store);
     for(const row of rows){
@@ -1102,7 +1110,7 @@ async function sheriClearMerchantLocalData(merchantId){
   }
   if(state.merchant?.id===merchantId){
     state.merchant=null;state.currentMembership=null;
-    for(const key of ['products','sales','expenses','memory','customers','suppliers','purchases','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','auditLog'])state[key]=[];
+    for(const key of ['products','sales','expenses','memory','customers','suppliers','purchases','productBatches','cashEntries','budgets','accounts','journalEntries','journalLines','invoices','bills','payments','bankAccounts','taxRates','recurringTransactions','auditLog'])state[key]=[];
     state.accountingSettings=null;
   }
 }
@@ -1171,7 +1179,7 @@ async function sheriSaveSnapshot(){
   const mid=state.merchant.id;
   const jobs=[
     sheriBulkPut('merchants',[{key:mid,user_id:state.merchant.user_id,local_user_id:session?.user?.id||null,membership:state.currentMembership||null,record:{...state.merchant}}]),
-    ...[['products',state.products],['sales',state.sales],['expenses',state.expenses],['memory',state.memory],['customers',state.customers],['suppliers',state.suppliers],['purchases',state.purchases],['cashEntries',state.cashEntries],['budgets',state.budgets]].map(([store,rows])=>
+    ...[['products',state.products],['sales',state.sales],['expenses',state.expenses],['memory',state.memory],['customers',state.customers],['suppliers',state.suppliers],['purchases',state.purchases],['batches',state.productBatches],['cashEntries',state.cashEntries],['budgets',state.budgets]].map(([store,rows])=>
       sheriBulkPut(store,(rows||[]).map(row=>({key:row.id,merchant_id:mid,record:{...row}})))
     )
   ];
@@ -1199,7 +1207,7 @@ async function sheriLoadAccountingSnapshot(merchantId){
 async function sheriLoadLocalSnapshot(merchantId){
   await sheriOpenLocalDb();
   const m=await sheriGet('merchants',merchantId);
-  const [ps,ss,es,ms,cs,sups,purs,cash,buds]=await Promise.all([sheriGetAll('products'),sheriGetAll('sales'),sheriGetAll('expenses'),sheriGetAll('memory'),sheriGetAll('customers'),sheriGetAll('suppliers'),sheriGetAll('purchases'),sheriGetAll('cashEntries'),sheriGetAll('budgets')]);
+  const [ps,ss,es,ms,cs,sups,purs,bs,cash,buds]=await Promise.all([sheriGetAll('products'),sheriGetAll('sales'),sheriGetAll('expenses'),sheriGetAll('memory'),sheriGetAll('customers'),sheriGetAll('suppliers'),sheriGetAll('purchases'),sheriGetAll('batches'),sheriGetAll('cashEntries'),sheriGetAll('budgets')]);
   if(!m)return false;
   state.merchant=m.record||m;
   state.products=ps.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
@@ -1210,6 +1218,7 @@ async function sheriLoadLocalSnapshot(merchantId){
   state.customers=cs.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
   state.suppliers=sups.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
   state.purchases=purs.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
+  state.productBatches=bs.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
   state.cashEntries=cash.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
   state.budgets=buds.filter(x=>x.merchant_id===merchantId).map(x=>x.record||x);
   await sheriLoadAccountingSnapshot(merchantId);
@@ -1230,8 +1239,108 @@ async function sheriScheduleSyncRetry(){
     sheriSyncRetryTimer=setTimeout(()=>{sheriSyncRetryTimer=null;if(navigator.onLine)sherriSyncKick();},delay);
   }catch(e){console.warn('[Shericeri sync] retry scheduling failed',e);}
 }
+function sheriBatchLocalTodayKey(){
+  const d=new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function sheriBatchFefoOrder(a,b){
+  const ae=String(a.expiry_date||'9999-12-31'),be=String(b.expiry_date||'9999-12-31');
+  return ae.localeCompare(be)||String(a.received_at||a.created_at||'').localeCompare(String(b.received_at||b.created_at||''))||String(a.id).localeCompare(String(b.id));
+}
+async function sheriApplyLocalBatchOperation(op){
+  if(!state.merchant||!Array.isArray(state.productBatches))return;
+  const batches=state.productBatches,touched=new Set(),touchedProducts=new Set(),today=sheriBatchLocalTodayKey();
+  const persist=async batch=>{
+    batch.merchant_id=state.merchant.id;
+    await sheriPut('batches',batch.id,{merchant_id:state.merchant.id,record:{...batch}});
+    touched.add(batch.id);
+  };
+  const consume=async(productId,quantity,allowExpired,sourcePurchaseId=null)=>{
+    let remaining=Math.max(0,Number(quantity)||0),allocations=[];
+    let candidates=batches.filter(b=>b.product_id===productId&&Number(b.quantity_remaining||0)>0);
+    if(sourcePurchaseId){
+      const exact=candidates.find(b=>b.purchase_id===sourcePurchaseId);
+      candidates=exact?[exact]:candidates.sort(sheriBatchFefoOrder);
+    }else{
+      candidates=candidates.filter(b=>allowExpired||!b.expiry_date||String(b.expiry_date)>=today).sort(sheriBatchFefoOrder);
+    }
+    for(const batch of candidates){
+      if(remaining<=0)break;
+      const take=Math.min(remaining,Number(batch.quantity_remaining||0));
+      if(take<=0)continue;
+      const before=Number(batch.quantity_remaining||0);
+      batch.quantity_remaining=before-take;
+      batch._pending=true;
+      touchedProducts.add(productId);
+      await persist(batch);
+      allocations.push({batch_id:batch.id,batch_number:batch.batch_number,expiry_date:batch.expiry_date||null,quantity:take});
+      remaining-=take;
+    }
+    return {allocations,unallocated:remaining};
+  };
+
+  if(op.type==='purchase_upsert'&&op.record){
+    const r=op.record;
+    r.batch_id=r.batch_id||r.id;
+    r.batch_number=String(r.batch_number||('PURCHASE-'+String(r.id||'').slice(0,8))).slice(0,120);
+    r.expiry_date=r.expiry_date||null;
+    if(r.status==='received'&&r.product_id&&Number(r.qty)>0){
+      let batch=batches.find(b=>b.id===r.batch_id);
+      if(!batch){
+        batch={id:r.batch_id,merchant_id:state.merchant.id,product_id:r.product_id,purchase_id:r.id,
+          batch_number:r.batch_number,expiry_date:r.expiry_date,quantity_received:Number(r.qty),
+          quantity_remaining:Number(r.qty),unit_cost:Number(r.unit_cost||0),source_type:'purchase_receipt',
+          source_id:r.id,received_at:r.purchased_at||r.created_at||sheriNow(),_pending:true};
+        batches.push(batch);
+      }
+      touchedProducts.add(r.product_id);
+      await persist(batch);
+    }
+  }else if(op.type==='inventory_adjustment'&&op.product_id){
+    const delta=Math.trunc(Number(op.quantity_delta)||0),p=product(op.product_id);
+    if(delta>0){
+      const id=op.source_id||sheriUuid();op.source_id=id;
+      if(!batches.some(b=>b.id===id)){
+        const hasActive=batches.some(b=>b.product_id===op.product_id&&Number(b.quantity_remaining||0)>0);
+        const movementType=op.movement_type||'adjustment';
+        const batch={id,merchant_id:state.merchant.id,product_id:op.product_id,
+          batch_number:(movementType==='opening_balance'?'OPENING-':movementType==='customer_return'?'RETURN-':'ADJUST-')+String(id).slice(0,8),
+          expiry_date:movementType==='opening_balance'?(p?.expiry_date||null):movementType==='customer_return'?null:(!hasActive?(p?.expiry_date||null):null),
+          quantity_received:delta,quantity_remaining:delta,unit_cost:Number(op.unit_cost??p?.cost??0),
+          source_type:movementType,source_id:id,received_at:sheriNow(),_pending:true};
+        batches.push(batch);touchedProducts.add(op.product_id);await persist(batch);
+      }
+    }else if(delta<0){
+      const result=await consume(op.product_id,-delta,true,op.movement_type==='supplier_return'?op.source_id:null);
+      op.local_batch_allocations=result.allocations;
+      op.local_batch_unallocated=result.unallocated;
+    }
+  }else if(op.type==='sale_cart_upsert'){
+    const records=op.records||op.sales||[],groups=new Map();
+    for(const row of records){
+      if(!row?.product_id)continue;
+      groups.set(row.product_id,(groups.get(row.product_id)||0)+Math.max(0,Number(row.qty)||0));
+    }
+    const allocations=[];
+    for(const [productId,qty] of groups){
+      if(!batches.some(b=>b.product_id===productId))continue;
+      const result=await consume(productId,qty,false);
+      allocations.push({product_id:productId,batches:result.allocations,unallocated:result.unallocated});
+    }
+    if(allocations.length)op.local_batch_allocations=allocations;
+  }
+  for(const productId of touchedProducts){
+    const p=product(productId);
+    if(!p)continue;
+    p.expiry_date=batches.filter(b=>b.product_id===productId&&Number(b.quantity_remaining||0)>0&&b.expiry_date)
+      .map(b=>String(b.expiry_date)).sort()[0]||null;
+    await sheriPut('products',p.id,{merchant_id:state.merchant.id,record:{...p}});
+  }
+  state.productBatches=batches;
+}
 async function sheriQueue(op){
   const key=sheriUuid();
+  await sheriApplyLocalBatchOperation(op);
   await sheriPut('outbox',key,{created_at:sheriNow(),op,attempts:0,blocked:false});
   await sheriQueueCount();
   sheriSetConnectivity(sheriConnectivity);
@@ -1354,6 +1463,7 @@ async function sheriReconcileMerchantId(){
       for(const c of state.customers){c.merchant_id=newId;await sheriPut('customers',c.id,{merchant_id:newId,record:{...c}})}
       for(const x of state.suppliers){x.merchant_id=newId;await sheriPut('suppliers',x.id,{merchant_id:newId,record:{...x}})}
       for(const x of state.purchases){x.merchant_id=newId;await sheriPut('purchases',x.id,{merchant_id:newId,record:{...x}})}
+      for(const x of state.productBatches){x.merchant_id=newId;await sheriPut('batches',x.id,{merchant_id:newId,record:{...x}})}
       for(const x of state.cashEntries){x.merchant_id=newId;await sheriPut('cashEntries',x.id,{merchant_id:newId,record:{...x}})}
       for(const x of state.budgets){x.merchant_id=newId;await sheriPut('budgets',x.id,{merchant_id:newId,record:{...x}})}
       const ops=await sheriGetAll('outbox');
@@ -2584,6 +2694,21 @@ async function loadAll(silent=false){
     else console.warn('[Sheri suppliers] server refresh failed, using local cache',supErr);
     if(!purErr)state.purchases=mergeKeepLocal(purchases,state.purchases,'purchases');
     else console.warn('[Sheri purchases] server refresh failed, using local cache',purErr);
+    try{
+      const {data:serverBatches,error:batchError}=await sb.rpc('shericeri_list_merchant_product_batches',{p_merchant_id:mId});
+      if(!batchError&&Array.isArray(serverBatches)){
+        const pendingBatchProducts=new Set();
+        for(const item of pendingOutbox){
+          const op=item.op||{};
+          if(op.type==='purchase_upsert'&&op.record?.product_id)pendingBatchProducts.add(op.record.product_id);
+          if(op.type==='inventory_adjustment'&&op.product_id)pendingBatchProducts.add(op.product_id);
+          if(op.type==='sale_cart_upsert')for(const row of (op.records||op.sales||[]))if(row?.product_id)pendingBatchProducts.add(row.product_id);
+        }
+        const batchMap=new Map(serverBatches.filter(b=>!pendingBatchProducts.has(b.product_id)).map(b=>[b.id,{...b,_serverConfirmed:true}]));
+        for(const b of (state.productBatches||[]))if(pendingBatchProducts.has(b.product_id))batchMap.set(b.id,{...b,_serverConfirmed:false});
+        state.productBatches=[...batchMap.values()];
+      }else if(batchError)console.warn('[Sheri batches] server refresh failed; cached batch ledger retained',batchError);
+    }catch(batchLoadError){console.warn('[Sheri batches] batch refresh failed; cached batch ledger retained',batchLoadError)}
     if(!cashErr)state.cashEntries=mergeKeepLocal(cashEntries,state.cashEntries,'cashEntries');
     else console.warn('[Sheri cash] server refresh failed, using local cache',cashErr);
     if(!budErr)state.budgets=mergeKeepLocal(budgets,state.budgets,'budgets');
@@ -2775,7 +2900,7 @@ function dailyProfitTrend(windowDays=7){
 let sheriViewHistory=[];let sheriCurrentView='dashboard';
 function sheriEnsureViewBack(v){if(v==='dashboard')return;const view=document.getElementById(v),top=view?.querySelector('.top');if(!top||top.querySelector('.view-back'))return;const back=document.createElement('button');back.type='button';back.className='btn small secondary view-back';back.textContent='← Back';back.setAttribute('aria-label','Go back to previous page');back.onclick=sheriGoBack;top.insertBefore(back,top.firstChild);}
 function sheriGoBack(){const previous=sheriViewHistory.pop()||'dashboard';show(previous,true);}
-function show(v,fromBack=false){if(!document.getElementById(v))return;if(!fromBack&&sheriCurrentView&&sheriCurrentView!==v)sheriViewHistory.push(sheriCurrentView);document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(v).classList.add('active');const commandViews=['customers','suppliersPurchases','expenses','reports','money','advisor','forecast','adjustments','businessInsight','payroll','contractors'];document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v||(b.dataset.view==='businessOS'&&commandViews.includes(v))));if(v!=='businessOS'){const sn=document.getElementById('aibosCommandSubnav'),cb=document.querySelector('[data-nav-command-center=\"1\"]');sn?.classList.remove('open');cb?.setAttribute('aria-expanded','false')}sheriCurrentView=v;sheriEnsureViewBack(v);if(!sheriDeferBackgroundRender())render();if(v==='shericeri'){sheriRestoreTranscript();sheriObserveTranscript()}}
+function show(v,fromBack=false){if(!document.getElementById(v))return;if(!fromBack&&sheriCurrentView&&sheriCurrentView!==v)sheriViewHistory.push(sheriCurrentView);document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));document.getElementById(v).classList.add('active');const commandViews=['customers','suppliersPurchases','expenses','reports','money','advisor','forecast','adjustments','businessInsight','actionCentre','payroll','contractors'];document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v||(b.dataset.view==='businessOS'&&commandViews.includes(v))));if(v!=='businessOS'){const sn=document.getElementById('aibosCommandSubnav'),cb=document.querySelector('[data-nav-command-center=\"1\"]');sn?.classList.remove('open');cb?.setAttribute('aria-expanded','false')}sheriCurrentView=v;sheriEnsureViewBack(v);if(!sheriDeferBackgroundRender())render();if(v==='shericeri'){sheriRestoreTranscript();sheriObserveTranscript()}}
 document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>show(b.dataset.view));
 
 function sheriRecentActivitiesHtml(){
@@ -2827,6 +2952,7 @@ function render(){
   ].filter(Boolean).join('');
   fillSelects();renderSales();renderInventory();renderExpenses();renderCustomers();renderForecast();
   renderBusinessOS();
+  renderShericeriActionCentre();
   accEnsureBase().then(()=>{renderMoney();renderReports()}).catch(e=>console.warn('[Sheri accounting render]',e));
   document.getElementById('setName').value=state.merchant.name;
   document.getElementById('setCat').value=state.merchant.category;
@@ -2891,6 +3017,34 @@ async function recordSale(){
   if(!sheriCan('create_sale'))return sheriToast('You do not have permission to record sales.','error');
   const custId=document.getElementById('saleCustomer').value||null,items=saleCart.length?saleCart:[{productId:document.getElementById('saleProduct').value,qty:Number(document.getElementById('saleQty').value),price:Number(document.getElementById('salePrice').value)}],checked=[];
   for(const item of items){const p=product(item.productId);if(p?.deleted)return sheriToast('A product in this sale is inactive. Remove it or reactivate the product before recording the sale.','error');if(!p||!Number.isInteger(item.qty)||item.qty<1||!Number.isFinite(item.price)||item.price<0)return sheriToast('Check each product, quantity and selling price.','error');const used=checked.filter(x=>x.productId===p.id).reduce((n,x)=>n+x.qty,0);if(used+item.qty>p.stock)return sheriToast('Not enough stock for '+p.name+'.','error');checked.push({...item,product:p})}
+  const saleProductIds=[...new Set(checked.map(x=>x.product.id))];
+  if(navigator.onLine&&sb?.rpc&&state.merchant){
+    try{
+      const pending=await sheriGetAll('outbox'),pendingProducts=new Set();
+      for(const item of pending){
+        const op=item.op||{};
+        if(op.type==='purchase_upsert'&&op.record?.product_id)pendingProducts.add(op.record.product_id);
+        if(op.type==='inventory_adjustment'&&op.product_id)pendingProducts.add(op.product_id);
+        if(op.type==='sale_cart_upsert')for(const row of (op.records||op.sales||[]))if(row?.product_id)pendingProducts.add(row.product_id);
+      }
+      const {data:serverBatches,error:batchError}=await sb.rpc('shericeri_list_merchant_product_batches',{p_merchant_id:state.merchant.id});
+      if(!batchError&&Array.isArray(serverBatches)){
+        const map=new Map(serverBatches.filter(b=>!pendingProducts.has(b.product_id)).map(b=>[b.id,{...b,_serverConfirmed:true}]));
+        for(const b of (state.productBatches||[]))if(pendingProducts.has(b.product_id))map.set(b.id,{...b,_serverConfirmed:false});
+        state.productBatches=[...map.values()];
+        await sheriBulkPut('batches',state.productBatches.map(b=>({key:b.id,merchant_id:state.merchant.id,record:{...b}})));
+      }
+    }catch(batchRefreshError){console.warn('[Sheri batches] pre-sale batch refresh failed; using local cache',batchRefreshError)}
+  }
+  const today=sheriBatchLocalTodayKey();
+  for(const productId of saleProductIds){
+    const rows=(state.productBatches||[]).filter(b=>b.product_id===productId);
+    if(!rows.length)continue;
+    const available=rows.filter(b=>Number(b.quantity_remaining||0)>0&&(!b.expiry_date||String(b.expiry_date)>=today))
+      .reduce((sum,b)=>sum+Number(b.quantity_remaining||0),0);
+    const required=checked.filter(x=>x.product.id===productId).reduce((sum,x)=>sum+x.qty,0);
+    if(available<required)return sheriToast('This sale exceeds unexpired batch stock for '+(product(productId)?.name||'this product')+'. Expired stock cannot be sold.','error');
+  }
   const total=checked.reduce((n,x)=>n+x.qty*x.price,0),transactionId=sheriUuid(),createdAt=sheriNow(),invoice='INV-'+String(state.merchant.shericeri_id||'AIBOS')+'-'+Date.now();
   if(!confirm(sheriLocalized('Confirm sale?','Confirmer la vente ?','Wemeza iri gurisha?','Thibitisha mauzo?')+'\n'+checked.map(x=>x.qty+' × '+x.product.name+' — '+money(x.qty*x.price)).join('\\n')+'\\nTotal: '+money(total)))return;
   const rows=checked.map(x=>({id:sheriUuid(),merchant_id:state.merchant.id,transaction_id:transactionId,invoice_number:invoice,product_id:x.product.id,product_name_snapshot:x.product.name,customer_id:custId,qty:x.qty,price:x.price,cost:x.product.cost,created_at:createdAt,created_by:session?.user?.id||null,created_by_name:sheriCurrentActor()}));
@@ -3173,6 +3327,32 @@ async function saveProduct(){
   if(editingProductId){
     const p=product(editingProductId); if(!p)return;
     const previousStock=Number(p.stock||0),previousCost=Number(p.cost||0),stockDelta=(stock||0)-previousStock,costChanged=Math.abs(cost-previousCost)>0.0000001;
+    if(expiry_date!==(p.expiry_date||null)&&previousStock>0){
+      let productBatches=(state.productBatches||[]).filter(b=>b.product_id===p.id);
+      if(!productBatches.length){
+        if(!navigator.onLine)return sheriToast('Batch details are not cached. Reconnect before changing expiry information for stock on hand.','warning');
+        const {data,error}=await sb.rpc('shericeri_list_product_batches',{p_merchant_id:state.merchant.id,p_product_id:p.id});
+        if(error)throw error;
+        if(Array.isArray(data)){
+          state.productBatches=state.productBatches.filter(b=>b.product_id!==p.id).concat(data);
+          productBatches=data;
+          await sheriBulkPut('batches',data.map(b=>({key:b.id,merchant_id:state.merchant.id,record:{...b}})));
+        }
+      }
+      const activeBatches=productBatches.filter(b=>Number(b.quantity_remaining||0)>0);
+      if(activeBatches.length!==1)return sheriToast('This product has multiple active batches. Change expiry dates individually in the Batches panel.','warning');
+      if(!navigator.onLine)return sheriToast('Connect to the internet before changing a batch expiry date.','warning');
+      const batch=activeBatches[0];
+      const {data,error}=await sb.rpc('shericeri_update_product_batch',{
+        p_merchant_id:state.merchant.id,p_batch_id:batch.id,
+        p_batch_number:batch.batch_number,p_expiry_date:expiry_date,
+        p_reason:'Expiry date corrected through product editor'
+      });
+      if(error)throw error;
+      if(data?.ok!==true)throw new Error('The server did not confirm the batch expiry update.');
+      batch.expiry_date=expiry_date;batch._serverConfirmed=true;
+      await sheriPut('batches',batch.id,{merchant_id:state.merchant.id,record:{...batch}});
+    }
     if(costChanged&&previousStock>0){
       if(!sheriCan('manage_finance'))return sheriToast(sheriLocalized('Changing unit cost for stock on hand requires Finance permission so the inventory correction can be journaled.','La modification du coût unitaire du stock disponible nécessite l’autorisation Finance afin de comptabiliser la correction.','Guhindura ikiguzi cy’igicuruzwa kiri mu bubiko bisaba uburenganzira bw’Imari kugira ngo ihinduka ryandikwe mu bitabo.'),'error');
       if(!navigator.onLine)return sheriToast(sheriLocalized('Connect to the internet before correcting unit cost for stock on hand. No cost or ledger value was changed.','Connectez-vous à Internet avant de corriger le coût unitaire du stock disponible. Aucun coût ni solde comptable n’a été modifié.','Huza na interineti mbere yo gukosora ikiguzi cy’ibicuruzwa biri mu bubiko. Nta kiguzi cyangwa agaciro ko mu bitabo byahinduwe.'),'error');
@@ -3340,9 +3520,82 @@ function renderInventoryMovementReport(report){
 }
 function renderInventory(){
   const list=(state.products||[]).slice();renderInventoryMovementEntry();const search=document.getElementById('inventorySearchHost');if(search)search.innerHTML=sheriSearchControl('inventory','inventoryTable','Search products by name, category, barcode or user',list.flatMap(p=>[p.name,p.cat,p.barcode,sheriRecordActor(p)]));
-  document.getElementById('inventoryTable').innerHTML=list.length?`<table class="table"><tr><th></th><th>Product</th><th>Category</th><th>Cost</th><th>Price</th><th>Stock</th><th>User</th><th>Status</th><th>Actions</th></tr>${list.map(p=>`<tr><td>${p.image_url?`<img src="${esc(p.image_url)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</td><td><b>${esc(p.name)}</b>${expiryPill(p)}</td><td>${esc(p.cat)}</td><td>${money(p.cost)}</td><td>${money(p.sell)}</td><td>${p.stock}</td><td>${esc(sheriRecordActor(p))}</td><td>${p.deleted?'<span class="pill">Inactive</span>':p.stock<=p.reorder?'<span class="pill" style="background:#fff7ed;color:#c2410c">Restock</span>':'<span class="pill">Healthy</span>'}</td><td><div class="actions">${sheriCan('manage_team')&&sheriCan('manage_inventory')?(!p.deleted?'<button class="btn small secondary" onclick="toggleProductFavorite(\''+p.id+'\')">'+(p.favorite?'★ Favorite':'☆ Favorite')+'</button>':'')+'<button class="btn small secondary" onclick="editProduct(\''+p.id+'\')">Edit</button><button class="btn small '+(p.deleted?'secondary':'danger')+'" onclick="toggleProductStatus(\''+p.id+'\')">'+(p.deleted?'Reactivate':'Deactivate')+'</button>':''}</div></td></tr>`).join('')}</table>`:'<div class="empty">No products yet. Add your first product above.</div>';
+  document.getElementById('inventoryTable').innerHTML=list.length?`<table class="table"><tr><th></th><th>Product</th><th>Category</th><th>Cost</th><th>Price</th><th>Stock</th><th>User</th><th>Status</th><th>Actions</th></tr>${list.map(p=>`<tr><td>${p.image_url?`<img src="${esc(p.image_url)}" style="width:36px;height:36px;object-fit:cover;border-radius:6px">`:''}</td><td><b>${esc(p.name)}</b>${expiryPill(p)}${(()=>{const n=(state.productBatches||[]).filter(b=>b.product_id===p.id&&Number(b.quantity_remaining||0)>0).length;return n?'<div class="sub">'+n+' active batch(es)</div>':''})()}</td><td>${esc(p.cat)}</td><td>${money(p.cost)}</td><td>${money(p.sell)}</td><td>${p.stock}</td><td>${esc(sheriRecordActor(p))}</td><td>${p.deleted?'<span class="pill">Inactive</span>':p.stock<=p.reorder?'<span class="pill" style="background:#fff7ed;color:#c2410c">Restock</span>':'<span class="pill">Healthy</span>'}</td><td><div class="actions">${sheriCan('view_inventory')?'<button class="btn small secondary" onclick="showProductBatches(\''+p.id+'\')">Batches</button>':''}${sheriCan('manage_team')&&sheriCan('manage_inventory')?(!p.deleted?'<button class="btn small secondary" onclick="toggleProductFavorite(\''+p.id+'\')">'+(p.favorite?'★ Favorite':'☆ Favorite')+'</button>':'')+'<button class="btn small secondary" onclick="editProduct(\''+p.id+'\')">Edit</button><button class="btn small '+(p.deleted?'secondary':'danger')+'" onclick="toggleProductStatus(\''+p.id+'\')">'+(p.deleted?'Reactivate':'Deactivate')+'</button>':''}</div></td></tr>`).join('')}</table>`:'<div class="empty">No products yet. Add your first product above.</div>';
   renderCategory();
 }
+
+async function showProductBatches(productId){
+  if(!sheriCan('view_inventory'))return sheriToast('You do not have permission to view inventory batches.','error');
+  const p=product(productId);if(!p)return;
+  selectedBatchProductId=productId;selectedProductBatchId=null;
+  const pending=await sheriGetAll('outbox');
+  const hasPending=pending.some(item=>{
+    const op=item.op||{};
+    return op.product_id===productId||op.record?.product_id===productId||
+      (Array.isArray(op.records)&&op.records.some(x=>x?.product_id===productId));
+  });
+  if(navigator.onLine&&!hasPending&&sb?.rpc){
+    try{
+      const {data,error}=await sb.rpc('shericeri_list_product_batches',{p_merchant_id:state.merchant.id,p_product_id:productId});
+      if(!error&&Array.isArray(data)){
+        state.productBatches=state.productBatches.filter(b=>b.product_id!==productId).concat(data);
+        await sheriBulkPut('batches',data.map(b=>({key:b.id,merchant_id:state.merchant.id,record:{...b}})));
+      }else if(error)console.warn('[Sheri batches] product batch refresh failed',error);
+    }catch(error){console.warn('[Sheri batches] product batch refresh failed',error)}
+  }
+  document.getElementById('productBatchOverlay').style.display='flex';
+  renderProductBatches();
+}
+function renderProductBatches(){
+  const p=product(selectedBatchProductId),host=document.getElementById('productBatchList');
+  if(!p||!host)return;
+  document.getElementById('productBatchTitle').textContent='Batches — '+p.name;
+  const rows=(state.productBatches||[]).filter(b=>b.product_id===p.id).slice().sort(sheriBatchFefoOrder);
+  if(!rows.length){host.innerHTML='<div class="empty">No batch details are cached for this product yet. Reconnect and refresh inventory to load the batch ledger.</div>';return;}
+  const today=sheriBatchLocalTodayKey();
+  host.innerHTML='<div class="sub" style="margin-bottom:10px">Remaining batch quantities reconcile to the product stock. Sales consume the earliest non-expired batch first. Product stock: <b>'+Number(p.stock||0)+'</b>.</div><div style="overflow-x:auto"><table class="table" style="min-width:700px"><tr><th>Batch / lot</th><th>Expiry</th><th>Received</th><th>Remaining</th><th>Unit cost</th><th>Source</th><th>Received date</th><th>Action</th></tr>'+rows.map(b=>{
+    const expired=!!b.expiry_date&&String(b.expiry_date)<today;
+    const expiry=b.expiry_date?'<span class="pill" style="'+(expired?'background:#fee2e2;color:#991b1b':'')+'">'+esc(b.expiry_date)+(expired?' · Expired':'')+'</span>':'<span class="sub">No expiry date</span>';
+    const source=String(b.source_type||'').replaceAll('_',' ');
+    const cost=b.unit_cost==null?'—':money(b.unit_cost);
+    const action=sheriCan('manage_inventory')&&navigator.onLine?'<button class="btn small secondary" onclick="editProductBatch(\''+b.id+'\')">Edit</button>':'—';
+    return '<tr><td><b>'+esc(b.batch_number||'—')+'</b></td><td>'+expiry+'</td><td>'+Number(b.quantity_received||0)+'</td><td>'+Number(b.quantity_remaining||0)+'</td><td>'+cost+'</td><td>'+esc(source)+'</td><td>'+esc(b.received_at?new Date(b.received_at).toLocaleDateString():'—')+'</td><td>'+action+'</td></tr>';
+  }).join('')+'</table></div>';
+}
+function editProductBatch(batchId){
+  if(!sheriCan('manage_inventory')||!navigator.onLine)return sheriToast('Connect to the internet and use an authorized inventory account to edit batch details.','warning');
+  const b=(state.productBatches||[]).find(x=>x.id===batchId&&x.product_id===selectedBatchProductId);if(!b)return;
+  selectedProductBatchId=batchId;
+  document.getElementById('batchEditNumber').value=b.batch_number||'';
+  document.getElementById('batchEditExpiry').value=b.expiry_date||'';
+  document.getElementById('batchEditReason').value='';
+  document.getElementById('productBatchEdit').style.display='block';
+  document.getElementById('batchEditNumber').focus();
+}
+function cancelProductBatchEdit(){selectedProductBatchId=null;document.getElementById('productBatchEdit').style.display='none'}
+async function saveProductBatchDetails(){
+  if(!selectedProductBatchId||!navigator.onLine||!sheriCan('manage_inventory'))return sheriToast('Connect to the internet and use an authorized inventory account to edit batch details.','warning');
+  const b=(state.productBatches||[]).find(x=>x.id===selectedProductBatchId);if(!b)return;
+  const batchNumber=document.getElementById('batchEditNumber').value.trim();
+  const expiryDate=document.getElementById('batchEditExpiry').value||null;
+  const reason=document.getElementById('batchEditReason').value.trim();
+  if(!batchNumber||reason.length<3)return sheriToast('Enter a batch number and a clear reason of at least 3 characters.','warning');
+  try{
+    const {data,error}=await sb.rpc('shericeri_update_product_batch',{
+      p_merchant_id:state.merchant.id,p_batch_id:b.id,p_batch_number:batchNumber,
+      p_expiry_date:expiryDate,p_reason:reason
+    });
+    if(error)throw error;
+    if(data?.ok!==true)throw new Error('The server did not confirm the batch update.');
+    b.batch_number=batchNumber;b.expiry_date=expiryDate;b._serverConfirmed=true;
+    await sheriPut('batches',b.id,{merchant_id:state.merchant.id,record:{...b}});
+    const p=product(b.product_id);
+    if(p)p.expiry_date=(state.productBatches||[]).filter(x=>x.product_id===p.id&&Number(x.quantity_remaining||0)>0&&x.expiry_date).map(x=>x.expiry_date).sort()[0]||null;
+    cancelProductBatchEdit();renderProductBatches();renderInventory();
+    sheriToast('Batch details updated and audit recorded.');
+  }catch(error){console.error('[Sheri batches] update failed',error);sheriToast(sheriSafeErrorMessage(error,'Batch details could not be updated. No changes were confirmed.'),'error')}
+}
+function closeProductBatches(){document.getElementById('productBatchOverlay').style.display='none';selectedBatchProductId=null;selectedProductBatchId=null;document.getElementById('productBatchEdit').style.display='none'}
 async function toggleProductFavorite(id){if(!sheriCan('manage_team'))return sheriToast('Only a Manager, Admin or Owner can change sales favorites.','error');const p=product(id);if(!p)return;p.favorite=!p.favorite;await sheriPut('products',p.id,{merchant_id:state.merchant.id,record:{...p}});await sheriQueue({type:'product_upsert',record:{...p}});render();sheriToast(p.favorite?'Added to sales favorites.':'Removed from sales favorites.')}
 function renderCategory(){const rows=categoryBreakdown();document.getElementById('categoryTable').innerHTML=rows.length?`<table class="table"><tr><th>Category</th><th>Revenue</th><th>Est. profit</th></tr>${rows.map(r=>`<tr><td>${esc(r.cat)}</td><td>${money(r.revenue)}</td><td>${money(r.profit)}</td></tr>`).join('')}</table>`:'<div class="empty">No sales yet.</div>'}
 
@@ -3594,7 +3847,7 @@ async function addExpense(){
   const paymentAccount=accountId?accAccount(accountId):null;
   if(paymentMode==='paid'&&(!paymentAccount||paymentAccount.type!=='asset'))return alert('Choose a valid cash or bank asset account.');
   if(accPeriodLocked(accToday()))return alert('Today is inside a locked accounting period. Unlock the period before recording this expense.');
-  if(!confirm('Record this '+(paymentMode==='paid'?'paid':'unpaid')+' expense?\\n'+description+' — '+money(amount)+'\\nCategory: '+cat))return;
+  if(!confirm('Record this '+(paymentMode==='paid'?'paid':'unpaid')+' expense?\n'+description+' — '+money(amount)+'\nCategory: '+cat))return;
   const data={id:sheriUuid(),merchant_id:state.merchant.id,description,amount,cat,payment_status:'unpaid',created_at:sheriNow(),created_by:session?.user?.id||null,created_by_name:sheriCurrentActor()};
   state.expenses.push(data);await sheriSaveSnapshot();await sheriQueue({type:'expense_upsert',record:data});
   let warning='';
@@ -3656,7 +3909,7 @@ async function deleteCustomer(id){
   if(!sheriCan('manage_team')||!sheriCan('manage_customers'))return sheriToast('Only a Manager, Admin or Owner with customer access can remove customers.','error');
   const c=customer(id);if(!c)return;
   const reason=prompt('Reason for removing this customer (required):');if(!reason||reason.trim().length<3)return sheriToast('A clear reason is required.','error');
-  if(!confirm('Remove '+c.name+'? Past sales remain on record.\\nReason: '+reason.trim()))return;
+  if(!confirm('Remove '+c.name+'? Past sales remain on record.\nReason: '+reason.trim()))return;
   c.deleted=true;await sheriSaveSnapshot();
   await sheriQueue({type:'customer_delete',id});
   await accAudit('delete','customer',id,{reason:reason.trim(),name:c.name});
@@ -6222,13 +6475,16 @@ async function addOSSupplier(){
   state.suppliers.push(data);await sheriPut('suppliers',data.id,{merchant_id:state.merchant.id,record:{...data}});await sheriQueue({type:'supplier_upsert',record:data});if(navigator.onLine)await sheriSyncOutbox();
   ['osSupplierName','osSupplierPhone','osSupplierEmail','osSupplierTerms'].forEach(id=>document.getElementById(id).value='');render();
 }
-async function deleteOSSupplier(id){if(!sheriCan('manage_team')||!sheriCan('manage_suppliers'))return sheriToast('Only a Manager, Admin or Owner with supplier access can remove suppliers.','error');const x=state.suppliers.find(s=>s.id===id);if(!x)return;const reason=prompt('Reason for removing this supplier (required):');if(!reason||reason.trim().length<3)return sheriToast('A clear reason is required.','error');if(!confirm('Remove '+x.name+'? Existing purchase history will stay.\\nReason: '+reason.trim()))return;x.deleted=true;await sheriPut('suppliers',id,{merchant_id:state.merchant.id,record:{...x}});await sheriQueue({type:'supplier_delete',id});await accAudit('delete','supplier',id,{reason:reason.trim(),name:x.name});if(navigator.onLine)await sheriSyncOutbox();render()}
+async function deleteOSSupplier(id){if(!sheriCan('manage_team')||!sheriCan('manage_suppliers'))return sheriToast('Only a Manager, Admin or Owner with supplier access can remove suppliers.','error');const x=state.suppliers.find(s=>s.id===id);if(!x)return;const reason=prompt('Reason for removing this supplier (required):');if(!reason||reason.trim().length<3)return sheriToast('A clear reason is required.','error');if(!confirm('Remove '+x.name+'? Existing purchase history will stay.\nReason: '+reason.trim()))return;x.deleted=true;await sheriPut('suppliers',id,{merchant_id:state.merchant.id,record:{...x}});await sheriQueue({type:'supplier_delete',id});await accAudit('delete','supplier',id,{reason:reason.trim(),name:x.name});if(navigator.onLine)await sheriSyncOutbox();render()}
 async function addOSPurchase(){
   if(!sheriCan('manage_inventory'))return sheriToast('You do not have permission to record purchases.','error');
   const supplierId=document.getElementById('osPurchaseSupplier').value||null,productId=document.getElementById('osPurchaseProduct').value,qty=Number(document.getElementById('osPurchaseQty').value),unitCost=Number(document.getElementById('osPurchaseCost').value),status=document.getElementById('osPurchaseStatus').value;
   if(!supplierId)return alert('Select a supplier so this purchase can be tracked and settled through Accounts Payable.');const p=product(productId);if(!p||!Number.isInteger(qty)||qty<1||!Number.isFinite(unitCost)||unitCost<0)return alert('Choose a product and enter a whole-number quantity and a valid unit cost (decimals allowed).');
-  const now=sheriNow(),oldStock=Number(p.stock)||0,oldCost=Number(p.cost)||0;
-  const data={id:sheriUuid(),merchant_id:state.merchant.id,supplier_id:supplierId,product_id:p.id,product_name_snapshot:p.name,qty,unit_cost:Number(unitCost).toFixed(4),total:sheriExactQtyAmount(qty,unitCost,4),status,purchased_at:now,due_date:document.getElementById('osPurchaseDue').value||null,created_at:now,created_by:session?.user?.id||null,created_by_name:sheriCurrentActor()};
+  const now=sheriNow(),oldStock=Number(p.stock)||0,oldCost=Number(p.cost)||0,purchaseId=sheriUuid();
+  const enteredBatch=document.getElementById('osPurchaseBatchNumber')?.value.trim()||'';
+  const batchNumber=(enteredBatch||('LOT-'+purchaseId.slice(0,8).toUpperCase())).slice(0,120);
+  const expiryDate=document.getElementById('osPurchaseExpiry')?.value||null;
+  const data={id:purchaseId,batch_id:sheriUuid(),batch_number:batchNumber,expiry_date:expiryDate,merchant_id:state.merchant.id,supplier_id:supplierId,product_id:p.id,product_name_snapshot:p.name,qty,unit_cost:Number(unitCost).toFixed(4),total:sheriExactQtyAmount(qty,unitCost,4),status,purchased_at:now,due_date:document.getElementById('osPurchaseDue').value||null,created_at:now,created_by:session?.user?.id||null,created_by_name:sheriCurrentActor()};
   let localStock=null,localCost=null;
   if(status!=='ordered'){
     localStock=oldStock+qty;
@@ -6242,8 +6498,35 @@ async function addOSPurchase(){
   if(navigator.onLine)await sheriSyncOutbox();
   if(navigator.onLine)sheriToast(sheriLocalized('Purchase recorded. Synchronization will continue automatically.','Achat enregistré. La synchronisation se poursuivra automatiquement.','Ibyaguzwe byanditswe. Kohereza amakuru bizakomeza byikora.'),'success');
   else sheriToast(sheriLocalized('Purchase saved on this device. It will synchronize when you are back online.','Achat enregistré sur cet appareil. Il sera synchronisé dès le retour de la connexion.','Ibyaguzwe byabitswe kuri iki gikoresho. Bizoherezwa kuri seriveri igihe internet izaba yongeye kuboneka.'),'warning');
-  document.getElementById('osPurchaseQty').value=1;document.getElementById('osPurchaseCost').value='';document.getElementById('osPurchaseDue').value='';render();
+  document.getElementById('osPurchaseQty').value=1;document.getElementById('osPurchaseCost').value='';document.getElementById('osPurchaseDue').value='';document.getElementById('osPurchaseBatchNumber').value='';document.getElementById('osPurchaseExpiry').value='';render();
   return data;
+}
+async function receiveOSPurchase(id){
+  if(!sheriCan('manage_inventory'))return sheriToast('You do not have permission to receive purchases.','error');
+  const purchase=state.purchases.find(x=>x.id===id);
+  if(!purchase||purchase.status!=='ordered'||purchase.voided_at)return;
+  const p=product(purchase.product_id);
+  if(!p||p.deleted)return sheriToast('Reactivate the product before receiving this purchase.','error');
+  const qty=Number(purchase.qty);
+  if(!Number.isInteger(qty)||qty<1)return sheriToast('The ordered purchase quantity is invalid.','error');
+  if(!confirm('Receive '+qty+' × '+(purchase.product_name_snapshot||p.name)+'? This will add stock and create its traceable batch.'))return;
+  const now=sheriNow(),oldStock=Number(p.stock)||0,oldCost=Number(p.cost)||0;
+  const localStock=oldStock+qty;
+  const unitCost=Number(purchase.unit_cost||0);
+  const localCost=localStock>0?Number((((oldStock*oldCost)+(qty*unitCost))/localStock).toFixed(4)):unitCost;
+  const updated={...purchase,status:'received',stock_applied:true,purchased_at:now,updated_at:now,
+    batch_id:purchase.batch_id||purchase.id,
+    batch_number:purchase.batch_number||('LOT-'+String(purchase.id).slice(0,8).toUpperCase()),
+    expiry_date:purchase.expiry_date||null};
+  p.stock=localStock;p.cost=localCost;p.updated_at=now;
+  state.purchases=state.purchases.map(x=>x.id===id?updated:x);
+  await sheriPut('products',p.id,{merchant_id:state.merchant.id,record:{...p}});
+  await sheriPut('purchases',updated.id,{merchant_id:state.merchant.id,record:{...updated}});
+  await sheriQueue({type:'purchase_upsert',record:updated,productId:p.id,expectedServerStock:oldStock,expectedServerCost:oldCost,localStock,localCost});
+  if(navigator.onLine)await sheriSyncOutbox();
+  render();
+  sheriToast(navigator.onLine?'Purchase received and batch recorded.':'Purchase received locally; batch will synchronize when online.',navigator.onLine?'success':'warning');
+  return updated;
 }
 async function deleteOSPurchase(id){if(!sheriCan('manage_team')||!sheriCan('manage_inventory'))return sheriToast('Only a Manager, Admin or Owner with inventory access can cancel purchases.','error');const x=state.purchases.find(p=>p.id===id);if(!x)return;if(x.status!=='ordered')return sheriToast('Received purchases cannot be cancelled here because they affect stock and accounting. Use the audited void workflow for received purchases.','warning');const reason=prompt(sheriLocalized('Reason for cancelling this ordered purchase (required):','Motif de l’annulation de cet achat commandé (obligatoire) :','Impamvu yo guhagarika iri gurwa ryateguwe (ni ngombwa):','Sababu ya kughairi agizo hili la ununuzi (inahitajika):'));if(!reason||reason.trim().length<3)return sheriToast('A clear reason is required.','error');if(!confirm(sheriLocalized('Cancel this ordered purchase?\nReason: ','Annuler cet achat commandé ?\nMotif : ','Ushaka guhagarika iri gurwa ryateguwe?\nImpamvu: ','Unataka kughairi agizo hili la ununuzi?\nSababu: ')+reason.trim()))return;await sheriQueue({type:'purchase_delete',id,merchant_id:state.merchant.id,reason:reason.trim(),audit_id:sheriUuid()});state.purchases=state.purchases.filter(p=>p.id!==id);await sheriSaveSnapshot();if(navigator.onLine)await sheriSyncOutbox();render()}
 async function voidOSPurchase(id){
@@ -6282,7 +6565,7 @@ function renderBusinessOS(){
   const ss=osActiveSuppliers();const allSuppliers=(state.suppliers||[]);const supplierSearch=document.getElementById('osSupplierSearchHost');if(supplierSearch)supplierSearch.innerHTML=sheriSearchControl('suppliers','osSupplierTable','Search suppliers by name, phone, email or user',allSuppliers.flatMap(x=>[x.name,x.phone,x.email,sheriRecordActor(x)]));document.getElementById('osSupplierTable').innerHTML=allSuppliers.length?`<table class="table"><tr><th>Supplier</th><th>Phone</th><th>Spend</th><th>User</th><th>Status</th><th>Actions</th></tr>${allSuppliers.map(x=>`<tr style="${x.deleted?'opacity:.6':''}"><td>${esc(x.name)}</td><td>${esc(x.phone||'—')}</td><td>${money(osSupplierSpend(x.id))}</td><td>${esc(sheriRecordActor(x))}</td><td>${x.deleted?'Inactive':'Active'}</td><td>${sheriCan('manage_team')&&sheriCan('manage_suppliers')?`<button class="btn small secondary" onclick="editOSSupplier('${x.id}')">Edit</button><button class="btn small ${x.deleted?'':'danger'}" onclick="toggleOSSupplier('${x.id}')">${x.deleted?'Activate':'Cancel'}</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">No suppliers yet.</div>';
   const supSel=document.getElementById('osPurchaseSupplier');const selectedSupplierId=supSel?.value||'';if(supSel){supSel.innerHTML='<option value="">— Select supplier —</option>'+ss.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('');if(selectedSupplierId&&ss.some(x=>x.id===selectedSupplierId))supSel.value=selectedSupplierId;}
   const prodSel=document.getElementById('osPurchaseProduct');const current=prodSel.value;prodSel.innerHTML=activeProducts().map(p=>`<option value="${p.id}">${esc(p.name)} (stock ${p.stock})</option>`).join('');if(current&&product(current))prodSel.value=current;const pp=product(prodSel.value);if(pp&&!document.getElementById('osPurchaseCost').value)document.getElementById('osPurchaseCost').value=pp.cost||'';osPurchaseSupplierChanged();
-  const purchaseSearch=document.getElementById('osPurchaseSearchHost');if(purchaseSearch)purchaseSearch.innerHTML=sheriSearchControl('purchases','osPurchaseTable','Search purchases by product, supplier, date or user',state.purchases.flatMap(x=>[x.product_name_snapshot,ss.find(s=>s.id===x.supplier_id)?.name,x.purchased_at,sheriRecordActor(x)]));document.getElementById('osPurchaseTable').innerHTML=state.purchases.length?`<table class="table"><tr><th>Date</th><th>Product</th><th>Supplier</th><th>Qty</th><th>Total</th><th>Paid</th><th>Bill match</th><th>User</th><th>Status / reason</th><th>Actions</th></tr>${state.purchases.slice().sort((a,b)=>String(b.purchased_at).localeCompare(String(a.purchased_at))).slice(0,20).map(x=>{const linked=accPurchaseLinkedBill(x);return `<tr><td>${new Date(x.purchased_at||x.created_at).toLocaleDateString()}</td><td>${esc(x.product_name_snapshot||product(x.product_id)?.name||'Product')}</td><td>${esc(ss.find(s=>s.id===x.supplier_id)?.name||'—')}</td><td>${x.qty}</td><td>${money(x.total||x.qty*x.unit_cost)}</td><td>${money(accPurchasePaid(x))} / ${money(x.total||0)}</td><td>${esc(linked?.bill_number||'Not linked')}</td><td>${esc(sheriRecordActor(x))}</td><td>${x.voided_at?'<span class="pill">'+sheriLocalized('Voided','Annulée','Byahagaritswe')+'</span>':esc(x.status||'received')}${x.voided_at?`<div class="sub">${esc(x.void_reason||'No reason recorded')}</div>`:x.cancel_reason?`<div class="sub">${esc(x.cancel_reason)}</div>`:''}</td><td>${sheriCan('manage_team')&&sheriCan('manage_inventory')?(x.voided_at?'—':x.status==='ordered'?`<button class="btn small danger" onclick="deleteOSPurchase('${x.id}')">Cancel</button>`:linked?'Reverse linked bill first':`<button class="btn small danger" onclick="voidOSPurchase('${x.id}')">${sheriLocalized('Void purchase','Annuler l’achat','Hagarika ibyaguzwe')}</button>`):'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">No purchases recorded.</div>';
+  const purchaseSearch=document.getElementById('osPurchaseSearchHost');if(purchaseSearch)purchaseSearch.innerHTML=sheriSearchControl('purchases','osPurchaseTable','Search purchases by product, supplier, date or user',state.purchases.flatMap(x=>[x.product_name_snapshot,ss.find(s=>s.id===x.supplier_id)?.name,x.purchased_at,sheriRecordActor(x)]));document.getElementById('osPurchaseTable').innerHTML=state.purchases.length?`<table class="table"><tr><th>Date</th><th>Product</th><th>Supplier</th><th>Qty</th><th>Batch / expiry</th><th>Total</th><th>Paid</th><th>Bill match</th><th>User</th><th>Status / reason</th><th>Actions</th></tr>${state.purchases.slice().sort((a,b)=>String(b.purchased_at).localeCompare(String(a.purchased_at))).slice(0,20).map(x=>{const linked=accPurchaseLinkedBill(x);return `<tr><td>${new Date(x.purchased_at||x.created_at).toLocaleDateString()}</td><td>${esc(x.product_name_snapshot||product(x.product_id)?.name||'Product')}</td><td>${esc(ss.find(s=>s.id===x.supplier_id)?.name||'—')}</td><td>${x.qty}</td><td>${esc(x.batch_number||'—')}${x.expiry_date?'<div class="sub">Exp: '+esc(x.expiry_date)+'</div>':''}</td><td>${money(x.total||x.qty*x.unit_cost)}</td><td>${money(accPurchasePaid(x))} / ${money(x.total||0)}</td><td>${esc(linked?.bill_number||'Not linked')}</td><td>${esc(sheriRecordActor(x))}</td><td>${x.voided_at?'<span class="pill">'+sheriLocalized('Voided','Annulée','Byahagaritswe')+'</span>':esc(x.status||'received')}${x.voided_at?`<div class="sub">${esc(x.void_reason||'No reason recorded')}</div>`:x.cancel_reason?`<div class="sub">${esc(x.cancel_reason)}</div>`:''}</td><td>${sheriCan('manage_team')&&sheriCan('manage_inventory')?(x.voided_at?'—':x.status==='ordered'?`<button class="btn small" onclick="receiveOSPurchase('${x.id}')">Receive</button><button class="btn small danger" onclick="deleteOSPurchase('${x.id}')">Cancel</button>`:linked?'Reverse linked bill first':`<button class="btn small danger" onclick="voidOSPurchase('${x.id}')">${sheriLocalized('Void purchase','Annuler l’achat','Hagarika ibyaguzwe')}</button>`):'—'}</td></tr>`}).join('')}</table>`:'<div class="empty">No purchases recorded.</div>';
   const cash=state.cashEntries.slice().sort((a,b)=>String(b.occurred_at).localeCompare(String(a.occurred_at))).slice(0,15);document.getElementById('osCashTable').innerHTML=cash.length?`<table class="table"><tr><th>Date</th><th>Type</th><th>Description</th><th>Amount</th><th>User</th><th>Status / action</th></tr>${cash.map(x=>`<tr style="${x.voided_at?'opacity:.65':''}"><td>${new Date(x.occurred_at).toLocaleDateString()}</td><td>${esc(x.kind)}</td><td>${esc(x.description)}${x.voided_at?`<div class="sub">${esc(x.void_reason||'Voided')}</div>`:''}</td><td>${money(x.amount)}</td><td>${esc(sheriRecordActor(x))}</td><td>${x.voided_at?`<span class="pill">${window.AIBOS_I18N?.translate?.('Voided')||'Voided'}</span>`:sheriCan('manage_team')&&sheriCan('manage_finance')?`<button class="btn small danger" onclick="deleteOSCash('${x.id}')">${window.AIBOS_I18N?.translate?.('Void')||'Void'}</button>`:'—'}</td></tr>`).join('')}</table>`:'<div class="empty">No manual cash movements recorded.</div>';
   const budgets=state.budgets.filter(x=>!x.deleted).slice().sort((a,b)=>String(b.month).localeCompare(String(a.month)));document.getElementById('osBudgetTable').innerHTML=budgets.length?`<table class="table"><tr><th>Month</th><th>Category</th><th>Budget</th><th>User</th><th></th></tr>${budgets.slice(0,12).map(x=>`<tr><td>${esc(String(x.month).slice(0,7))}</td><td>${esc(x.category)}</td><td>${money(x.amount)}</td><td>${esc(sheriRecordActor(x))}</td><td>${sheriCan('manage_team')&&sheriCan('manage_finance')?`<button class="btn small danger" onclick="deleteOSBudget('${x.id}')">Delete</button>`:''}</td></tr>`).join('')}</table>`:'<div class="empty">No budgets set.</div>';
   const thisBudget=budgets.filter(x=>String(x.month).startsWith(month)).reduce((s,x)=>s+x.amount,0);document.getElementById('osFinanceReport').innerHTML=`<div class="row"><span>Revenue</span><b>${money(revenue())}</b></div><div class="row"><span>COGS</span><b>${money(cogs())}</b></div><div class="row"><span>Gross profit</span><b>${money(osGrossProfit())}</b></div><div class="row"><span>Operating expenses</span><b>${money(totalExpenses())}</b></div><div class="row"><span>Estimated net profit</span><b>${money(profit())}</b></div><div class="row"><span>Inventory value at cost</span><b>${money(osInventoryValue())}</b></div><div class="row"><span>Recorded cash net</span><b>${money(osCashNet())}</b></div><div class="row"><span>Current-month budget</span><b>${money(thisBudget)}</b></div><div class="sub" style="margin-top:10px">Management view, not statutory accounting. Profit uses recorded sales, product costs and expenses. Cash net uses only manually recorded cash movements; transfers are excluded.</div>`;
@@ -6318,6 +6601,74 @@ function osRenderInsight(title,answer){
   const paragraphs=String(answer||'').trim().split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean);
   box.innerHTML='<h3>'+esc(title)+'</h3>'+paragraphs.map(p=>'<p style="line-height:1.75;margin:0 0 14px;white-space:pre-wrap">'+esc(p).replace(/\n/g,'<br>')+'</p>').join('');
 }
+function sheriBuildActionCentreItems(context){
+  const c=context||{},access=c.access||{},items=[];
+  const inventory=c.inventory||{},expiry=Array.isArray(inventory.expiryAttention)?inventory.expiryAttention:[];
+  const expired=expiry.filter(x=>Number(x.daysRemaining)<0);
+  const upcoming=expiry.filter(x=>Number(x.daysRemaining)>=0);
+  const low=Array.isArray(inventory.lowStockItems)?inventory.lowStockItems:[];
+  const add=(priority,title,detail,evidence,route)=>items.push({priority,title,detail,evidence,route});
+  if(access.inventory&&expired.length){
+    add('urgent',
+      sheriLocalized('Review expired stock','Examiner les stocks périmés','Genzura ibicuruzwa byarengeje igihe','Kagua bidhaa zilizoisha muda'),
+      sheriLocalized('Some recorded products have passed their expiry date. Check the affected product records and keep expired units out of sales.','Certains produits enregistrés ont dépassé leur date d’expiration. Vérifiez les fiches des produits concernés et excluez les unités périmées des ventes.','Hari ibicuruzwa byanditswe byarengeje igihe. Genzura amakuru y’ibicuruzwa birebwa kandi wirinde kugurisha ibyarangije igihe.','Baadhi ya bidhaa zilizorekodiwa zimepita tarehe ya mwisho wa matumizi. Kagua rekodi za bidhaa husika na uzuie bidhaa zilizoisha muda kuuzwa.'),
+      expired.length+' '+sheriLocalized('expired product record(s)','fiche(s) de produit périmé','ibicuruzwa byarengeje igihe','rekodi za bidhaa zilizoisha muda'),
+      'inventory');
+  }else if(access.inventory&&upcoming.length){
+    const soon=upcoming.filter(x=>Number(x.daysRemaining)<=7).length;
+    add(soon?'high':'monitor',
+      sheriLocalized('Review upcoming expiry','Examiner les dates d’expiration à venir','Genzura ibicuruzwa bigiye kurangiza igihe','Kagua bidhaa zinazokaribia kuisha muda'),
+      sheriLocalized('Review products approaching expiry and plan their sale or replenishment carefully.','Vérifiez les produits proches de leur date d’expiration et planifiez soigneusement leur vente ou leur réapprovisionnement.','Genzura ibicuruzwa bigiye kurangiza igihe utegure uko bigurishwa cyangwa wongera ibindi.','Kagua bidhaa zinazokaribia kuisha muda na upange mauzo au ununuzi kwa uangalifu.'),
+      upcoming.length+' '+sheriLocalized('product record(s) need expiry review','fiche(s) nécessitent une vérification','ibicuruzwa bigomba kugenzurwa','rekodi za bidhaa zinahitaji ukaguzi'),
+      'inventory');
+  }
+  if(access.inventory&&Number(inventory.lowStockCount||0)>0){
+    add(Number(inventory.lowStockCount)>5?'high':'monitor',
+      sheriLocalized('Review low stock','Examiner les stocks faibles','Genzura ibicuruzwa bike mu bubiko','Kagua bidhaa zenye akiba ndogo'),
+      sheriLocalized('Check current quantities and recent demand before placing a purchase. This is a review prompt, not an automatic reorder.','Vérifiez les quantités disponibles et la demande récente avant de passer une commande. Il ne s’agit pas d’un réapprovisionnement automatique.','Banza ugenzure umubare uriho n’uko bigurwa mbere yo gutumiza. Iyi ni integuza yo kugenzura, si itumiza ryikora.','Angalia kiasi kilichopo na mahitaji ya hivi karibuni kabla ya kuagiza. Hii ni tahadhari ya ukaguzi, si agizo la moja kwa moja.'),
+      Number(inventory.lowStockCount)+' '+sheriLocalized('item(s) at or below reorder level','article(s) au seuil de réapprovisionnement ou en dessous','ibicuruzwa biri ku mubare wo kongera cyangwa munsi yawo','bidhaa ziko kwenye kiwango cha kuagiza au chini yake'),
+      'inventory');
+  }
+  const sales=c.sales||{};
+  const previous=Number(sales.revenuePrevious30Days||0),recent=Number(sales.revenueLast30Days||0);
+  if(access.sales&&previous>0&&recent<previous*0.9){
+    const decline=Math.round((previous-recent)/previous*100);
+    add('monitor',
+      sheriLocalized('Investigate falling sales','Examiner la baisse des ventes','Genzura igabanuka ry’igurisha','Chunguza kushuka kwa mauzo'),
+      sheriLocalized('Compare product availability, prices and returning-customer activity before changing your sales approach.','Comparez la disponibilité des produits, les prix et l’activité des clients fidèles avant de modifier votre approche commerciale.','Gereranya ibicuruzwa bihari, ibiciro n’abakiriya bagaruka mbere yo guhindura uburyo bwo kugurisha.','Linganisha upatikanaji wa bidhaa, bei na shughuli za wateja wanaorudi kabla ya kubadilisha mkakati wa mauzo.'),
+      decline+'% '+sheriLocalized('lower revenue in the last 30 days than the previous 30 days','de baisse du chiffre d’affaires sur les 30 derniers jours','ni yo mafaranga yagabanutse mu minsi 30 ishize ugereranyije n’iyabanje','ya mapato yaliyopungua katika siku 30 zilizopita ikilinganishwa na siku 30 zilizotangulia'),
+      'reports');
+  }
+  const profitability=c.profitability||{};
+  if(access.finance&&Number(profitability.estimatedNetProfit)<0){
+    add('high',
+      sheriLocalized('Review estimated loss','Examiner la perte estimée','Genzura igihombo kigereranijwe','Kagua hasara inayokadiriwa'),
+      sheriLocalized('Review margins, cost of goods and recorded operating expenses. Confirm the figures against the accounting reports before making changes.','Examinez les marges, le coût des marchandises et les charges d’exploitation enregistrées. Vérifiez les chiffres dans les rapports comptables avant toute modification.','Genzura inyungu ku gicuruzwa, ikiguzi cy’ibicuruzwa n’amafaranga yakoreshejwe. Banza ugereranye imibare na raporo z’ibaruramari.','Kagua faida ya bidhaa, gharama ya bidhaa zilizouzwa na matumizi yaliyorekodiwa. Hakiki takwimu kwenye ripoti za uhasibu kabla ya kufanya mabadiliko.'),
+      money(Math.abs(Number(profitability.estimatedNetProfit)))+' '+sheriLocalized('estimated net loss','de perte nette estimée','igihombo kigereranijwe','hasara halisi inayokadiriwa'),
+      'reports');
+  }
+  const cash=c.cashFlow||{};
+  if(access.finance&&Number(cash.netRecordedCashMovement)<0){
+    add('monitor',
+      sheriLocalized('Review recorded cash movement','Examiner les mouvements de trésorerie enregistrés','Genzura amafaranga yinjiye n’asohotse','Kagua mzunguko wa fedha uliorekodiwa'),
+      sheriLocalized('Recorded manual cash outflows exceed inflows. Reconcile these entries with actual cash and the accounting ledger; manual entries are not a complete cash-flow statement.','Les sorties de trésorerie manuelles enregistrées dépassent les entrées. Rapprochez ces écritures avec la trésorerie réelle et le grand livre ; les écritures manuelles ne constituent pas un état complet des flux de trésorerie.','Amafaranga yasohotse yanditswe aruta ayinjiye. Gereranya aya makuru n’amafaranga ahari ndetse n’igitabo cy’ibaruramari; aya makuru yonyine si raporo yuzuye y’ukwinjira n’ugusohoka kw’amafaranga.','Matumizi ya fedha yaliyoingizwa kwa mkono yanazidi mapato. Linganisha rekodi hizi na fedha halisi pamoja na daftari la hesabu; rekodi za mkono si taarifa kamili ya mtiririko wa fedha.'),
+      money(Math.abs(Number(cash.netRecordedCashMovement)))+' '+sheriLocalized('negative recorded net movement','de mouvement net négatif enregistré','amafaranga yanditswe asohotse arenze ayinjiye','salio hasi la fedha lililorekodiwa'),
+      'money');
+  }
+  const rank={urgent:0,high:1,monitor:2};
+  return items.sort((a,b)=>(rank[a.priority]??9)-(rank[b.priority]??9));
+}
+function renderShericeriActionCentre(){
+  const launcher=document.getElementById('sheriActionCentreLauncher');
+  if(launcher)launcher.innerHTML='<button type="button" class="card hub-card" style="width:100%;margin:0 0 14px;text-align:left" onclick="show(\'actionCentre\')"><h2>✦ '+esc(sheriLocalized('Action Centre','Centre d’action','Aho gukorera ibikorwa','Kituo cha hatua'))+'</h2><div class="sub">'+esc(sheriLocalized('Prioritized, evidence-based next steps from your current business records.','Prochaines étapes priorisées et fondées sur les données actuelles de votre entreprise.','Intambwe zikurikirana zishingiye ku makuru y’ubucuruzi ahari.','Hatua zinazopangwa kwa kipaumbele kulingana na rekodi za sasa za biashara yako.'))+'</div></button>';
+  const host=document.getElementById('sheriActionCentreHost');if(!host||!state.merchant)return;
+  const context=buildOSBusinessInsightContext(),items=sheriBuildActionCentreItems(context);
+  const priorityLabel=p=>p==='urgent'?sheriLocalized('Urgent','Urgent','Byihutirwa','Dharura'):p==='high'?sheriLocalized('High priority','Priorité élevée','Ibyihutirwa','Kipaumbele cha juu'):sheriLocalized('Monitor','À surveiller','Bikurikiranwe','Fuatilia');
+  const cards=items.map(item=>'<article class="card section" style="border-left:4px solid var(--accent);padding:14px"><div class="row" style="justify-content:space-between;align-items:center"><b>'+esc(priorityLabel(item.priority))+'</b><span class="sub">'+esc(item.evidence)+'</span></div><h2 style="margin:10px 0 6px">'+esc(item.title)+'</h2><p class="sub" style="line-height:1.6">'+esc(item.detail)+'</p><button type="button" class="btn secondary" onclick="show(\''+item.route+'\')">'+esc(sheriLocalized('Review','Examiner','Genzura','Kagua'))+'</button></article>').join('');
+  const empty='<div class="card section"><h2>'+esc(sheriLocalized('No priority actions identified','Aucune action prioritaire identifiée','Nta gikorwa cyihutirwa cyagaragaye','Hakuna hatua za kipaumbele zilizotambuliwa'))+'</h2><p class="sub">'+esc(sheriLocalized('There is not enough current evidence to recommend a specific action. Continue recording sales, stock and business expenses.','Les données actuelles ne suffisent pas à recommander une action précise. Continuez à enregistrer les ventes, les stocks et les dépenses.','Nta makuru ahagije ahari yo gutanga igikorwa cyihariye. Komeza wandike ibyagurishijwe, ububiko n’amafaranga yakoreshejwe.','Hakuna ushahidi wa kutosha kupendekeza hatua maalum. Endelea kurekodi mauzo, bidhaa na matumizi ya biashara.'))+'</p></div>';
+  host.innerHTML='<div class="top"><div><h1>'+esc(sheriLocalized('Shericeri Action Centre','Centre d’action Shericeri','Aho Shericeri igaragaza ibikorwa','Kituo cha hatua cha Shericeri'))+'</h1><div class="sub">'+esc(sheriLocalized('Local-first business actions','Actions métier locales','Ibikorwa bishingiye ku makuru ari kuri telefoni','Hatua za biashara za ndani'))+'</div></div><button class="btn secondary" type="button" onclick="renderShericeriActionCentre()">'+esc(sheriLocalized('Refresh actions','Actualiser les actions','Ongera urebe ibikorwa','Onyesha hatua upya'))+'</button></div><div class="notice" role="status">'+esc(!navigator.onLine?sheriLocalized('Offline-ready: recommendations use records currently stored on this device.','Prêt hors ligne : les recommandations utilisent les données stockées sur cet appareil.','Irahari no kuri interineti itariho: ibyifuzo bishingiye ku makuru abitse muri iki gikoresho.','Tayari nje ya mtandao: mapendekezo yanatumia rekodi zilizohifadhiwa kwenye kifaa hiki.'):sheriLocalized('Recommendations use records currently available to this account.','Les recommandations utilisent les données actuellement accessibles à ce compte.','Ibyifuzo bishingiye ku makuru iyi konti ishobora kubona ubu.','Mapendekezo yanatumia rekodi zinazopatikana kwa akaunti hii.'))+'</div><div class="grid2 section">'+(cards||empty)+'</div><p class="sub" style="line-height:1.6">'+esc(sheriLocalized('Review the evidence before acting. This screen is advisory only: it does not create sales, purchases, payments, stock movements or journal entries.','Vérifiez les éléments avant d’agir. Cet écran est uniquement consultatif : il ne crée aucune vente, aucun achat, paiement, mouvement de stock ou écriture comptable.','Banza ugenzure ibimenyetso mbere yo gufata icyemezo. Iyi paji itanga inama gusa: ntikora igurisha, igura, ubwishyu, ihinduka ry’ububiko cyangwa inyandiko z’ibaruramari.','Kagua ushahidi kabla ya kuchukua hatua. Skrini hii ni ya ushauri pekee: haiundi mauzo, manunuzi, malipo, mabadiliko ya bidhaa au maingizo ya daftari la hesabu.'))+'</p><div class="sub">'+esc(sheriLocalized('Updated','Mis à jour','Byavuguruwe','Imesasishwa'))+': '+esc(sheriDocumentDateTime(new Date()))+'</div>';
+}
+
 function osLocalBusinessReview(c,lang){
   const fmt=n=>n==null?(lang==='rw'?'ntiboneka':lang==='fr'?'indisponible':'not available'):money(Number(n||0)),s=c.sales||{},u=c.customers||{},i=c.inventory||{},v=c.suppliers||{},e=c.expenses||{},f=c.cashFlow||{},p=c.profitability||{};
   const unavailable=lang==='rw'?'ntiboneka':lang==='fr'?'indisponible':'not available',low=c.inventory?((i.lowStockItems||[]).map(x=>x.name+' ('+x.quantity+')').join(', ')||'none identified'):unavailable,top=c.sales?((s.topProducts||[]).slice(0,3).map(x=>x.name).join(', ')||'not enough product-level sales data'):unavailable,best=(v.suppliers||[]).slice().sort((x,y)=>(y.spend||0)-(x.spend||0))[0],supplier=!c.suppliers?unavailable:best?best.name+' ('+fmt(best.spend)+')':'no supplier spend attributed';
@@ -6556,12 +6907,12 @@ async function accReconcileOperationalLedger(){
         '   Finding: '+(x.reason||'Review required'),
         '   Existing lines: '+(x.count||0)+' | Debits: '+money(x.debit||0)+' | Credits: '+money(x.credit||0)+' | Difference: '+money(x.difference||0),
         '   Line detail: '+(lines.length?lines.map(l=>(accountNames.get(l.account_id)||l.account_id)+' [Dr '+money(l.debit||0)+' / Cr '+money(l.credit||0)+']').join('; '):'No journal lines found')
-      ].join('\\n');
+      ].join('\n');
     }),
     '',
     'No repair has been applied. Review and approve explicitly.'
-  ].join('\\n');
-  const promptText='The ledger audit found '+integrity.invalidCount+' item(s) requiring review. Inspect or copy the full diagnostic before approving. The repair will add only missing lines matching active source records; conflicting or locked entries will remain unchanged.\\n\\n'+diagnostic;
+  ].join('\n');
+  const promptText='The ledger audit found '+integrity.invalidCount+' item(s) requiring review. Inspect or copy the full diagnostic before approving. The repair will add only missing lines matching active source records; conflicting or locked entries will remain unchanged.\n\n'+diagnostic;
   if(!await accShowRepairConfirmation(promptText))return;
   const button=document.getElementById('accReconcileButton');if(button){button.disabled=true;button.textContent=sheriPendingText('Repairing ledger…');}
   try{
@@ -6892,7 +7243,192 @@ function renderMoney(){if(!state.merchant)return;accPopulateSelects();accAdjustT
   document.getElementById('accTaxTable').innerHTML=accUniqueTaxRates().map(x=>`<div class="row"><span>${esc(x.name)} (${x.rate}%)</span><span>${esc(x.type)} · ${esc(sheriRecordActor(x))}</span></div>`).join('')||'<div class="empty">No tax rates.</div>';
   const ad=document.getElementById('accAdjTable');if(ad)ad.innerHTML='<div class="sub">Adjustments are posted directly to the double-entry ledger and inventory quantity is changed only when a product and return quantity are supplied.</div>';document.getElementById('accRecurringTable').innerHTML=(state.recurringTransactions||[]).map(x=>`<div class="row"><span>${esc(x.description)} — ${money(x.amount)}</span><span>Next: ${esc(x.next_run)} · ${esc(sheriRecordActor(x))}</span></div>`).join('')||'<div class="empty">No recurring transactions.</div>';
   document.getElementById('accLockDate').value=state.accountingSettings?.locked_through||'';['accInvoiceDate','accBillDate','accPaymentDate','accAdjDate','accOpeningDate'].forEach(id=>{const e=document.getElementById(id);if(e&&!e.value)e.value=accToday()});
+  renderMobileMoneyReconciliation();
 }
+let mobileMoneyStatementImports=null,mobileMoneyStatementLines=[],mobileMoneyCandidates={},mobileMoneyPendingImport=null,mobileMoneyCurrentImportId=null,mobileMoneyLoadedForMerchant=null,mobileMoneyLoadInFlight=false,mobileMoneyStatus='';
+function sheriParseMobileMoneyCsv(text,defaultCurrency){
+  const source=String(text||'').replace(/^\uFEFF/,'');
+  const first=source.split(/\r?\n/)[0]||'';
+  const delimiter=(first.match(/;/g)||[]).length>(first.match(/,/g)||[]).length?';':',';
+  const rows=[];let row=[],field='',quoted=false;
+  for(let i=0;i<source.length;i++){
+    const ch=source[i];
+    if(quoted){if(ch==='"'&&source[i+1]==='"'){field+='"';i++;}else if(ch==='"')quoted=false;else field+=ch;continue;}
+    if(ch==='"'){quoted=true;continue;}
+    if(ch===delimiter){row.push(field);field='';continue;}
+    if(ch==='\n'){row.push(field);if(row.some(x=>String(x).trim()!==''))rows.push(row);row=[];field='';continue;}
+    if(ch!=='\r')field+=ch;
+  }
+  if(field!==''||row.length){row.push(field);if(row.some(x=>String(x).trim()!==''))rows.push(row);}
+  if(rows.length<2)throw new Error('The CSV must contain a header and at least one transaction row.');
+  const headers=rows.shift().map(x=>String(x||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,''));
+  const idx=names=>headers.findIndex(h=>names.includes(h));
+  const dateIdx=idx(['transaction_date','date','transaction_time','time','timestamp','value_date','created_at']);
+  const refIdx=idx(['transaction_id','transaction_reference','reference','external_reference','txn_id','receipt_number','payment_reference','financial_transaction_id']);
+  const directionIdx=idx(['direction','transaction_type','type','flow','credit_debit','transaction_direction']);
+  const amountIdx=idx(['amount','transaction_amount','value','total_amount','paid_amount','received_amount']);
+  const creditIdx=idx(['credit','credit_amount','paid_in','received']);
+  const debitIdx=idx(['debit','debit_amount','paid_out','sent']);
+  const feeIdx=idx(['fee','fee_amount','charge','charges','transaction_fee','commission']);
+  const netIdx=idx(['net_amount','net','amount_received','amount_paid','net_value']);
+  const postedIdx=idx(['posted_at','settlement_date','posting_date']);
+  const phoneIdx=idx(['counterparty_phone','phone','phone_number','msisdn','mobile_number','payer_phone','payee_phone','sender_msisdn','receiver_msisdn']);
+  const nameIdx=idx(['counterparty_name','name','payer','payee','sender','receiver','customer_name','merchant_name']);
+  const descIdx=idx(['description','details','narration','remarks','message','transaction_description']);
+  const statusIdx=idx(['status','transaction_status','state']);
+  const currencyIdx=idx(['currency','currency_code']);
+  if(dateIdx<0)throw new Error('A transaction date column is required. Use the normalized CSV template if your provider uses different headings.');
+  if(amountIdx<0&&creditIdx<0&&debitIdx<0)throw new Error('An amount, credit or debit column is required.');
+  const parseAmount=value=>{
+    let raw=String(value??'').trim();if(!raw)return 0;
+    const negative=/^\(.*\)$/.test(raw)||raw.startsWith('-');
+    raw=raw.replace(/[()\-]/g,'').replace(/[^\d,.]/g,'');
+    if(raw.includes(',')&&raw.includes('.')){if(raw.lastIndexOf(',')>raw.lastIndexOf('.'))raw=raw.replace(/\./g,'').replace(',','.');else raw=raw.replace(/,/g,'');}
+    else if(raw.includes(',')){const parts=raw.split(',');raw=parts[parts.length-1].length===2?parts.slice(0,-1).join('')+'.'+parts[parts.length-1]:raw.replace(/,/g,'');}
+    const n=Number(raw);return Number.isFinite(n)?(negative?-n:n):NaN;
+  };
+  const parseDate=value=>{
+    const raw=String(value??'').trim();if(!raw)return null;
+    const dmy=raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+    let d;
+    if(dmy)d=new Date(Date.UTC(Number(dmy[3]),Number(dmy[2])-1,Number(dmy[1]),Number(dmy[4]||0),Number(dmy[5]||0),Number(dmy[6]||0)));
+    else d=new Date(raw);
+    return Number.isNaN(d.getTime())?null:d.toISOString();
+  };
+  const fingerprint=value=>{let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return ('00000000'+(h>>>0).toString(16)).slice(-8);};
+  const expectedCurrency=String(defaultCurrency||'RWF').toUpperCase(),lines=[];
+  rows.forEach((cells,i)=>{
+    const value=n=>n>=0?String(cells[n]??'').trim():'';
+    const parsedDate=parseDate(value(dateIdx));
+    if(!parsedDate)throw new Error('Row '+(i+2)+': transaction date is missing or invalid.');
+    const credit=creditIdx>=0?parseAmount(value(creditIdx)):0,debit=debitIdx>=0?parseAmount(value(debitIdx)):0;
+    let amount=amountIdx>=0?parseAmount(value(amountIdx)):0,direction='';
+    if(credit>0){amount=credit;direction='in';}
+    else if(debit>0){amount=debit;direction='out';}
+    else{
+      const rawDirection=value(directionIdx).toLowerCase();
+      if(/\b(in|credit|received|receive|deposit|incoming|inbound|cash[\s_-]*in)\b/.test(rawDirection))direction='in';
+      else if(/\b(out|debit|sent|send|withdraw|payment|outgoing|outbound|cash[\s_-]*out)\b/.test(rawDirection))direction='out';
+      else if(amount<0)direction='out';
+    }
+    if(!direction)throw new Error('Row '+(i+2)+': direction is unclear. Add a direction column with in/out or credit/debit.');
+    if(!Number.isFinite(amount)||amount===0)throw new Error('Row '+(i+2)+': transaction amount is missing or invalid.');
+    direction=direction||'in';amount=Math.abs(amount);
+    const feeRaw=feeIdx>=0?parseAmount(value(feeIdx)):0,fee=Number.isFinite(feeRaw)?Math.abs(feeRaw):0;
+    const netRaw=netIdx>=0?parseAmount(value(netIdx)):NaN;
+    const net=Number.isFinite(netRaw)&&netRaw!==0?Math.abs(netRaw):(direction==='in'?amount-fee:amount+fee);
+    if(fee<0||net<0)throw new Error('Row '+(i+2)+': fee or net amount is invalid.');
+    const rowCurrency=(value(currencyIdx)||expectedCurrency).toUpperCase();
+    if(rowCurrency!==expectedCurrency)throw new Error('Row '+(i+2)+': statement currency '+rowCurrency+' does not match merchant currency '+expectedCurrency+'.');
+    const rawObject={};headers.forEach((h,j)=>{rawObject[h]=cells[j]??'';});
+    const phone=value(phoneIdx),name=value(nameIdx),description=value(descIdx);
+    const external=value(refIdx)||('AUTO-'+fingerprint([parsedDate,direction,amount,fee,phone,name,description].join('|')));
+    lines.push({external_reference:external,transaction_at:parsedDate,posted_at:parseDate(value(postedIdx)),direction,amount,fee_amount:fee,net_amount:net,currency:expectedCurrency,counterparty_name:name||null,counterparty_phone:phone||null,description:description||null,provider_status:value(statusIdx)||null,raw_payload:rawObject});
+  });
+  if(!lines.length||lines.length>5000)throw new Error('The statement must contain between 1 and 5,000 transactions.');
+  const dates=lines.map(x=>x.transaction_at.slice(0,10)).sort();
+  return {lines,periodStart:dates[0],periodEnd:dates[dates.length-1],currency:expectedCurrency};
+}
+async function sheriMobileMoneyFileSha256(file){
+  if(!window.crypto?.subtle)throw new Error('Secure file hashing is unavailable in this browser. Open the app over HTTPS and try again.');
+  const digest=await window.crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+async function sheriLoadMobileMoneyImports(force){
+  if(!state.merchant||!sb||!navigator.onLine||mobileMoneyLoadInFlight)return;
+  if(!force&&mobileMoneyLoadedForMerchant===state.merchant.id)return;
+  mobileMoneyLoadInFlight=true;
+  try{
+    const {data,error}=await sb.rpc('shericeri_list_payment_statement_imports',{p_merchant_id:state.merchant.id});
+    if(error)throw error;
+    mobileMoneyStatementImports=Array.isArray(data)?data:[];
+    mobileMoneyLoadedForMerchant=state.merchant.id;
+    mobileMoneyStatus='';
+  }catch(error){mobileMoneyLoadedForMerchant=state.merchant.id;mobileMoneyStatus=sheriSafeErrorMessage(error,'Could not load mobile money statements.','Impossible de charger les relevés mobile money.','Ntibyashobotse gufungura inyandiko za mobile money.','Imeshindwa kupakia taarifa za mobile money.');}
+  finally{mobileMoneyLoadInFlight=false;renderMobileMoneyReconciliation();}
+}
+function renderMobileMoneyReconciliation(){
+  const host=document.getElementById('mobileMoneyReconciliationHost');if(!host||!state.merchant)return;
+  const canView=sheriCan('view_finance')||sheriCan('manage_finance'),canManage=sheriCan('manage_finance');
+  if(!canView){host.innerHTML='<div class="card"><h2>'+esc(sheriLocalized('Mobile money reconciliation','Rapprochement mobile money','Guhuza amafaranga ya telefoni','Upatanisho wa mobile money'))+'</h2><div class="sub">'+esc(sheriLocalized('Your role does not allow access to financial reconciliation.','Votre rôle ne permet pas l’accès au rapprochement financier.','Uruhare rwawe ntirwemerera kugenzura ihuzwa ry’amafaranga.','Jukumu lako haliruhusu kufikia upatanisho wa fedha.'))+'</div></div>';return;}
+  if(navigator.onLine&&mobileMoneyLoadedForMerchant!==state.merchant.id&&!mobileMoneyLoadInFlight)sheriLoadMobileMoneyImports(false);
+  const providerLabel=p=>p==='airtel_money'?'Airtel Money':'MTN MoMo';
+  const imports=(mobileMoneyStatementImports||[]).map(x=>'<button type="button" class="row card" style="width:100%;text-align:left;margin:6px 0" onclick="sheriViewMobileMoneyImport(\''+esc(x.id)+'\')"><span><b>'+esc(providerLabel(x.provider))+'</b><span class="sub">'+esc(x.period_start||'—')+' → '+esc(x.period_end||'—')+' · '+esc(x.status)+'</span></span><span>'+esc(String(x.matched_count||0)+' / '+String(x.imported_line_count||0)+' '+sheriLocalized('matched','rapprochées','byahujwe','yameunganishwa'))+'<span class="sub">'+esc(String(x.duplicate_line_count||0)+' '+sheriLocalized('duplicates','doublons','ibisubiwemo','marudio'))+'</span></span></button>').join('')||'<div class="sub">'+esc(sheriLocalized('No statements imported yet.','Aucun relevé importé.','Nta nyandiko zirinjizwa.','Hakuna taarifa zilizoingizwa bado.'))+'</div>';
+  const currentImport=(mobileMoneyStatementImports||[]).find(x=>x.id===mobileMoneyCurrentImportId);
+  const lines=(mobileMoneyStatementLines||[]).map(line=>{
+    const isMatched=line.match_status==='matched',candidates=mobileMoneyCandidates[line.id]||[];
+    const candidateHtml=candidates.map(candidate=>'<div class="row" style="gap:8px;padding:8px;border-top:1px solid var(--line)"><span><b>'+esc(candidate.label||candidate.target_type)+'</b><span class="sub">'+esc(candidate.match_quality||'candidate')+' · '+money(candidate.amount)+' · Δ '+money(candidate.amount_difference||0)+'</span></span><button type="button" class="btn small" onclick="sheriMatchMobileMoneyLine(\''+esc(line.id)+'\',\''+esc(candidate.target_type)+'\',\''+esc(candidate.target_id)+'\','+Number(candidate.amount||0)+')">'+esc(sheriLocalized('Match','Rapprocher','Huza','Unganisha'))+'</button></div>').join('');
+    return '<div class="card section"><div class="row" style="justify-content:space-between"><b>'+esc(line.direction==='in'?sheriLocalized('Money in','Entrée','Amafaranga yinjiye','Fedha zilizoingia'):sheriLocalized('Money out','Sortie','Amafaranga yasohotse','Fedha zilizotoka'))+' · '+money(line.amount)+'</b><span class="sub">'+esc(line.match_status||'unmatched')+'</span></div><div class="sub">'+esc(line.transaction_at?new Date(line.transaction_at).toLocaleString(sheriDocumentLocale()):'—')+' · '+esc(line.external_reference||'—')+'</div><div>'+esc(line.counterparty_name||line.counterparty_phone||line.description||'—')+'</div>'+(isMatched?'<div class="sub">'+esc(line.target_type||'')+' · '+money(line.matched_amount||0)+' · '+esc(line.match_reason||'')+'</div>'+(canManage&&currentImport?.status!=='completed'?'<button type="button" class="btn small secondary" onclick="sheriUnmatchMobileMoneyLine(\''+esc(line.id)+'\')">'+esc(sheriLocalized('Unmatch','Annuler le rapprochement','Kuraho ihuzwa','Ondoa ulinganisho'))+'</button>':''):'')+(!isMatched&&canManage&&currentImport?.status!=='completed'?'<button type="button" class="btn small secondary" onclick="sheriFindMobileMoneyCandidates(\''+esc(line.id)+'\')">'+esc(sheriLocalized('Find matches','Rechercher des correspondances','Shaka ibihura na byo','Tafuta zinazolingana'))+'</button>'+candidateHtml:'')+'</div>';
+  }).join('');
+  const preview=mobileMoneyPendingImport?'<div class="card section"><h3>'+esc(sheriLocalized('Import preview','Aperçu de l’importation','Irebere ry’ibizinjizwa','Muhtasari wa uingizaji'))+'</h3><div class="sub">'+esc(mobileMoneyPendingImport.file.name)+' · '+mobileMoneyPendingImport.lines.length+' '+esc(sheriLocalized('transactions detected','transactions détectées','ibyagurishijwe byabonetse','miamala imegunduliwa'))+' · '+esc(mobileMoneyPendingImport.periodStart)+' → '+esc(mobileMoneyPendingImport.periodEnd)+'</div><div class="table-wrap"><table class="table"><tr><th>Date</th><th>Reference</th><th>Direction</th><th>Amount</th><th>Counterparty</th></tr>'+mobileMoneyPendingImport.lines.slice(0,5).map(x=>'<tr><td>'+esc(x.transaction_at.slice(0,10))+'</td><td>'+esc(x.external_reference)+'</td><td>'+esc(x.direction)+'</td><td>'+money(x.amount)+'</td><td>'+esc(x.counterparty_name||x.counterparty_phone||'—')+'</td></tr>').join('')+'</table></div>'+(canManage?'<button type="button" class="btn" onclick="sheriImportMobileMoneyStatement()" '+(!navigator.onLine?'disabled':'')+'>'+esc(sheriLocalized('Import statement','Importer le relevé','Injiza inyandiko','Ingiza taarifa'))+'</button> <button type="button" class="btn secondary" onclick="sheriCancelMobileMoneyImport()">'+esc(sheriLocalized('Cancel','Annuler','Hagarika','Ghairi'))+'</button>':'')+'</div>':'';
+  const importForm=canManage?'<div class="formgrid"><div><label>'+esc(sheriLocalized('Provider','Fournisseur','Umuyoboro','Mtoa huduma'))+'</label><select id="mmProvider"><option value="mtn_momo">MTN MoMo</option><option value="airtel_money">Airtel Money</option></select></div><div><label>'+esc(sheriLocalized('Account label','Libellé du compte','Izina rya konti','Jina la akaunti'))+'</label><input id="mmAccountLabel" placeholder="e.g. Main till"></div><div><label>'+esc(sheriLocalized('Opening balance (optional)','Solde d’ouverture (facultatif)','Amafaranga yatangiranye (si ngombwa)','Salio la mwanzo (si lazima)'))+'</label><input id="mmOpeningBalance" type="number" min="0" step="0.01"></div><div><label>'+esc(sheriLocalized('Closing balance (optional)','Solde de clôture (facultatif)','Amafaranga yasigaye (si ngombwa)','Salio la mwisho (si lazima)'))+'</label><input id="mmClosingBalance" type="number" min="0" step="0.01"></div><div><label>'+esc(sheriLocalized('Currency','Devise','Ifaranga','Sarafu'))+'</label><input id="mmCurrency" value="'+esc(merchantCurrency())+'" readonly></div><div><label>'+esc(sheriLocalized('Statement CSV file','Fichier CSV du relevé','Dosiye ya CSV y’inyandiko','Faili ya CSV ya taarifa'))+'</label><input id="mmFile" type="file" accept=".csv,text/csv" onchange="sheriHandleMobileMoneyFile(this)"></div></div><div class="actions" style="margin-top:10px"><a href="./mobile-money-statement-template.csv" download>'+esc(sheriLocalized('Download normalized CSV template','Télécharger le modèle CSV normalisé','Manura inyandikorugero ya CSV','Pakua kiolezo cha CSV'))+'</a><button type="button" class="btn secondary" onclick="sheriLoadMobileMoneyImports(true)">'+esc(sheriLocalized('Refresh statements','Actualiser les relevés','Ongera urebe inyandiko','Onyesha taarifa upya'))+'</button></div>':'';
+  const currentLines=currentImport?'<div class="card section"><div class="row" style="justify-content:space-between"><h3>'+esc(sheriLocalized('Statement lines','Lignes du relevé','Imirongo y’inyandiko','Mistari ya taarifa'))+'</h3><span class="sub">'+esc(String(currentImport.matched_count||0)+' / '+String(currentImport.imported_line_count||0)+' '+sheriLocalized('matched','rapprochées','byahujwe','yameunganishwa'))+'</span></div>'+ (lines||'<div class="sub">No statement lines.</div>')+(canManage&&currentImport.status!=='completed'?'<button type="button" class="btn" onclick="sheriCompleteMobileMoneyImport(\''+esc(currentImport.id)+'\')" '+(Number(currentImport.unmatched_count||0)>0||Number(currentImport.duplicate_line_count||0)>0?'disabled':'')+'>'+esc(sheriLocalized('Complete reconciliation','Terminer le rapprochement','Soza ihuzwa ry’amafaranga','Kamilisha upatanisho'))+'</button>':'')+'</div>':'<div class="sub">'+esc(sheriLocalized('Select a statement to review its lines.','Sélectionnez un relevé pour examiner ses lignes.','Hitamo inyandiko urebe imirongo yayo.','Chagua taarifa ili kukagua mistari yake.'))+'</div>';
+  host.innerHTML='<div class="card section"><div class="top"><div><h2>'+esc(sheriLocalized('MTN MoMo & Airtel Money reconciliation','Rapprochement MTN MoMo et Airtel Money','Guhuza MTN MoMo na Airtel Money','Upatanisho wa MTN MoMo na Airtel Money'))+'</h2><div class="sub">'+esc(sheriLocalized('Import CSV statements, review candidate matches and complete an auditable reconciliation.','Importez des relevés CSV, examinez les correspondances proposées et terminez un rapprochement auditable.','Injiza inyandiko za CSV, genzura ibihura na zo kandi usoze ihuzwa rifite amateka y’igenzura.','Ingiza taarifa za CSV, kagua mapendekezo ya ulinganisho na ukamilishe upatanisho unaokaguliwa.'))+'</div></div></div><div class="notice">'+esc(sheriLocalized('CSV preview works offline; importing, matching and completing require a connection. Reconciliation does not post journal entries.','L’aperçu CSV fonctionne hors ligne ; l’importation, le rapprochement et la clôture nécessitent une connexion. Le rapprochement ne génère aucune écriture comptable.','Kureba CSV bikora interineti itariho; kuyinjiza, guhuza no kurangiza bisaba interineti. Ihuzwa ntishyira inyandiko mu bitabo by’ibaruramari.','Muhtasari wa CSV hufanya kazi nje ya mtandao; kuingiza, kulinganisha na kukamilisha kunahitaji muunganisho. Upatanisho hauposti maingizo ya daftari la hesabu.'))+'</div>'+ (mobileMoneyStatus?'<div class="notice">'+esc(mobileMoneyStatus)+'</div>':'')+importForm+preview+'<h3>'+esc(sheriLocalized('Imported statements','Relevés importés','Inyandiko zinjijwe','Taarifa zilizoingizwa'))+'</h3>'+imports+currentLines+'<p class="sub">'+esc(sheriLocalized('Review each match. A completed statement is read-only; corrections require an audited unmatch before completion.','Vérifiez chaque correspondance. Un relevé terminé est en lecture seule ; les corrections nécessitent une annulation auditée avant clôture.','Genzura buri huza. Inyandiko yarangiye iba iyo gusoma gusa; gukosora bisaba gukuraho ihuzwa byanditswe mu igenzura mbere yo kuyirangiza.','Kagua kila ulinganisho. Taarifa iliyokamilika husomwa tu; marekebisho yanahitaji kuondoa ulinganisho kwa ukaguzi kabla ya kukamilisha.'))+'</p></div>';
+}
+async function sheriHandleMobileMoneyFile(input){
+  const file=input?.files?.[0];if(!file)return;
+  try{const parsed=sheriParseMobileMoneyCsv(await file.text(),merchantCurrency());mobileMoneyPendingImport={file,lines:parsed.lines,periodStart:parsed.periodStart,periodEnd:parsed.periodEnd};mobileMoneyStatus='';}
+  catch(error){mobileMoneyPendingImport=null;mobileMoneyStatus=String(error.message||'The CSV could not be parsed.');}
+  renderMobileMoneyReconciliation();
+}
+function sheriCancelMobileMoneyImport(){mobileMoneyPendingImport=null;mobileMoneyStatus='';renderMobileMoneyReconciliation();}
+async function sheriImportMobileMoneyStatement(){
+  if(!sheriCan('manage_finance')){sheriToast(sheriLocalized('You do not have permission to import statements.','Vous n’avez pas l’autorisation d’importer des relevés.','Ntiwemerewe kwinjiza inyandiko.','Huna ruhusa ya kuingiza taarifa.'),'error');return;}
+  if(!navigator.onLine){mobileMoneyStatus=sheriLocalized('Connect to the internet to import this statement.','Connectez-vous pour importer ce relevé.','Huza interineti kugira ngo winjize iyi nyandiko.','Unganisha intaneti ili kuingiza taarifa hii.');renderMobileMoneyReconciliation();return;}
+  if(!mobileMoneyPendingImport||!sb||!state.merchant)return;
+  try{
+    const file=mobileMoneyPendingImport.file,provider=document.getElementById('mmProvider')?.value||'mtn_momo';
+    const openingRaw=document.getElementById('mmOpeningBalance')?.value||'',closingRaw=document.getElementById('mmClosingBalance')?.value||'';
+    if(Boolean(openingRaw)!==Boolean(closingRaw))throw new Error('Enter both opening and closing balances, or leave both blank.');
+    const hash=await sheriMobileMoneyFileSha256(file);
+    const p_import={merchant_id:state.merchant.id,provider,account_label:document.getElementById('mmAccountLabel')?.value||null,period_start:mobileMoneyPendingImport.periodStart,period_end:mobileMoneyPendingImport.periodEnd,source_file_name:file.name,source_file_sha256:hash,currency:merchantCurrency(),opening_balance:openingRaw===''?null:Number(openingRaw),closing_balance:closingRaw===''?null:Number(closingRaw),notes:null};
+    const {data,error}=await sb.rpc('shericeri_import_payment_statement',{p_import,p_lines:mobileMoneyPendingImport.lines});
+    if(error)throw error;
+    mobileMoneyStatus=data?.already_imported?sheriLocalized('This exact file was already imported.','Ce fichier exact a déjà été importé.','Iyi dosiye yari yarinjijwe mbere.','Faili hii hii ilikuwa tayari imeingizwa.'):sheriLocalized('Statement imported: ','Relevé importé : ','Inyandiko yinjiye: ','Taarifa imeingizwa: ')+(data?.imported_count||0)+' '+sheriLocalized('new lines, ','nouvelles lignes, ','imirongo mishya, ','mistari mipya, ')+(data?.duplicate_count||0)+' '+sheriLocalized('duplicates.','doublons.','ibisubiwemo.','marudio.');
+    mobileMoneyPendingImport=null;mobileMoneyCurrentImportId=data?.import_id||mobileMoneyCurrentImportId;mobileMoneyLoadedForMerchant=null;
+    await sheriLoadMobileMoneyImports(true);
+    if(mobileMoneyCurrentImportId)await sheriViewMobileMoneyImport(mobileMoneyCurrentImportId);
+  }catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Statement import failed. Check the file and currency.','Échec de l’importation. Vérifiez le fichier et la devise.','Kwinjiza byanze. Genzura dosiye n’ifaranga.','Uingizaji umeshindwa. Kagua faili na sarafu.');renderMobileMoneyReconciliation();}
+}
+async function sheriViewMobileMoneyImport(importId){
+  if(!state.merchant||!sb)return;
+  mobileMoneyCurrentImportId=importId;mobileMoneyStatementLines=[];mobileMoneyCandidates={};renderMobileMoneyReconciliation();
+  try{const {data,error}=await sb.rpc('shericeri_list_payment_statement_lines',{p_merchant_id:state.merchant.id,p_import_id:importId});if(error)throw error;mobileMoneyStatementLines=Array.isArray(data)?data:[];}
+  catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Could not load statement lines.','Impossible de charger les lignes du relevé.','Ntibyashobotse gufungura imirongo y’inyandiko.','Imeshindwa kupakia mistari ya taarifa.');}
+  renderMobileMoneyReconciliation();
+}
+async function sheriFindMobileMoneyCandidates(lineId){
+  if(!state.merchant||!sb||!navigator.onLine)return;
+  try{const {data,error}=await sb.rpc('shericeri_get_payment_statement_match_candidates',{p_merchant_id:state.merchant.id,p_line_id:lineId});if(error)throw error;mobileMoneyCandidates[lineId]=Array.isArray(data)?data:[];}
+  catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Could not find match candidates.','Impossible de trouver des correspondances.','Ntibyashobotse kubona ibihura na byo.','Imeshindwa kupata vinavyolingana.');}
+  renderMobileMoneyReconciliation();
+}
+async function sheriMatchMobileMoneyLine(lineId,targetType,targetId,targetAmount){
+  if(!sheriCan('manage_finance')||!state.merchant||!sb)return;
+  const rawAmount=prompt(sheriLocalized('Amount to reconcile','Montant à rapprocher','Amafaranga yo guhuza','Kiasi cha kulinganisha'),String(Math.min(Number(targetAmount||0),Number((mobileMoneyStatementLines.find(x=>x.id===lineId)||{}).amount||0))));
+  if(rawAmount===null)return;
+  const amount=Number(rawAmount);if(!Number.isFinite(amount)||amount<=0){sheriToast(sheriLocalized('Enter a valid positive amount.','Saisissez un montant positif valide.','Andika amafaranga arenze zeru kandi yemewe.','Weka kiasi chanya halali.'),'error');return;}
+  const reason=prompt(sheriLocalized('Why is this statement line a correct match? (required for audit)','Pourquoi cette ligne correspond-elle ? (motif requis pour audit)','Sobanura impamvu iyi mirongo ihuye (bisabwa mu igenzura)','Kwa nini mstari huu unalingana? (sababu inahitajika kwa ukaguzi)'),'');
+  if(reason===null)return;if(reason.trim().length<3){sheriToast(sheriLocalized('Enter a reason of at least three characters.','Saisissez un motif d’au moins trois caractères.','Andika impamvu irengeje inyuguti eshatu.','Weka sababu yenye angalau herufi tatu.'),'error');return;}
+  try{const {data,error}=await sb.rpc('shericeri_match_payment_statement_line',{p_merchant_id:state.merchant.id,p_line_id:lineId,p_target_type:targetType,p_target_id:targetId,p_matched_amount:amount,p_reason:reason.trim()||null});if(error)throw error;mobileMoneyStatus=sheriLocalized('Match recorded in the reconciliation audit trail.','Correspondance enregistrée dans la piste d’audit.','Ihuza ryanditswe mu mateka y’igenzura.','Ulinganisho umehifadhiwa kwenye rekodi ya ukaguzi.');await sheriViewMobileMoneyImport(mobileMoneyCurrentImportId);await sheriLoadMobileMoneyImports(true);}
+  catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Match failed. Check the amount and reason.','Échec du rapprochement. Vérifiez le montant et le motif.','Guhuza byanze. Genzura amafaranga n’impamvu.','Ulinganisho umeshindwa. Kagua kiasi na sababu.');renderMobileMoneyReconciliation();}
+}
+async function sheriUnmatchMobileMoneyLine(lineId){
+  if(!sheriCan('manage_finance')||!state.merchant||!sb)return;
+  const reason=prompt(sheriLocalized('Reason for reversing this match (required)','Motif de l’annulation du rapprochement (obligatoire)','Impamvu yo gukuraho ihuzwa (ni ngombwa)','Sababu ya kuondoa ulinganisho (inahitajika)'),'');
+  if(reason===null||reason.trim().length<3){sheriToast(sheriLocalized('Enter a reason of at least three characters.','Saisissez un motif d’au moins trois caractères.','Andika impamvu irengeje inyuguti eshatu.','Weka sababu yenye angalau herufi tatu.'),'error');return;}
+  try{const {error}=await sb.rpc('shericeri_unmatch_payment_statement_line',{p_merchant_id:state.merchant.id,p_line_id:lineId,p_reason:reason.trim()});if(error)throw error;mobileMoneyStatus=sheriLocalized('Match reversed and audit reason recorded.','Rapprochement annulé et motif audité.','Ihuza ryakuweho kandi impamvu yanditswe.','Ulinganisho umeondolewa na sababu kurekodiwa.');await sheriViewMobileMoneyImport(mobileMoneyCurrentImportId);await sheriLoadMobileMoneyImports(true);}
+  catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Could not reverse this match.','Impossible d’annuler ce rapprochement.','Ntibyashobotse gukuraho ihuzwa.','Imeshindwa kuondoa ulinganisho.');renderMobileMoneyReconciliation();}
+}
+async function sheriCompleteMobileMoneyImport(importId){
+  if(!sheriCan('manage_finance')||!state.merchant||!sb)return;
+  if(!confirm(sheriLocalized('Complete this reconciliation? Completed statements become read-only.','Terminer ce rapprochement ? Les relevés terminés deviennent accessibles en lecture seule.','Ushaka kurangiza ihuzwa? Inyandiko zirangiye ntizongera guhindurwa.','Kamilisha upatanisho huu? Taarifa zilizokamilika zitakuwa za kusoma tu.')))return;
+  const notes=prompt(sheriLocalized('Completion note (optional)','Note de clôture (facultative)','Icyitonderwa cyo kurangiza (si ngombwa)','Dokezo la kukamilisha (si lazima)'),'');
+  if(notes===null)return;
+  try{const {data,error}=await sb.rpc('shericeri_complete_payment_statement_import',{p_merchant_id:state.merchant.id,p_import_id:importId,p_notes:notes});if(error)throw error;if(data?.ok===false)throw new Error(data.message||'The statement is not ready to complete.');mobileMoneyStatus=sheriLocalized('Reconciliation completed. The statement is now read-only.','Rapprochement terminé. Le relevé est maintenant en lecture seule.','Ihuza rirangiye. Inyandiko ntizongera guhindurwa.','Upatanisho umekamilika. Taarifa sasa inasomwa tu.');await sheriLoadMobileMoneyImports(true);await sheriViewMobileMoneyImport(importId);}
+  catch(error){mobileMoneyStatus=sheriSafeErrorMessage(error,'Reconciliation could not be completed. Check duplicates, unmatched lines and balances.','Le rapprochement n’a pas pu être terminé. Vérifiez les doublons, les lignes non rapprochées et les soldes.','Ihuza ntirishoboye kurangira. Genzura ibisubiwemo, imirongo itarahuzwa n’amafaranga.','Upatanisho haujakamilika. Kagua marudio, mistari isiyolinganishwa na salio.');renderMobileMoneyReconciliation();}
+}
+
 let sheriReportStart=null,sheriReportEnd=sheriLocalDateKey(new Date());
 function sheriLocalDateKey(date){const d=date instanceof Date?date:new Date(date);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function sheriDateInReportRange(value){const key=String(value||'').slice(0,10);if(!key)return true;if(sheriReportStart&&key<sheriReportStart)return false;if(sheriReportEnd&&key>sheriReportEnd)return false;return true;}
@@ -7149,7 +7685,7 @@ deleteOSCash=async function(id){
   if(!sheriCan('manage_team')||!sheriCan('manage_finance'))return sheriToast('Only a Manager, Admin or Owner with finance access can void cash movements.','error');
   const cash=state.cashEntries.find(x=>x.id===id);if(!cash||cash.voided_at)return;
   const reason=prompt(sheriLocalized('Reason for voiding this cash movement (required):','Motif de l’annulation de ce mouvement de trésorerie (obligatoire) :','Impamvu yo guhagarika iki gikorwa cy’amafaranga (ni ngombwa):','Sababu ya kubatilisha muamala huu wa fedha (inahitajika):'));if(!reason||reason.trim().length<3)return sheriToast(sheriLocalized('A clear reason is required.','Un motif clair est obligatoire.','Harakenewe impamvu isobanutse.','Sababu iliyo wazi inahitajika.'),'error');
-  if(!confirm(sheriLocalized('Void this cash movement? The original record will be retained.\\nReason: ','Annuler ce mouvement de trésorerie ? L’enregistrement original sera conservé.\\nMotif : ','Guhagarika iki gikorwa cy’amafaranga? Inyandiko y’umwimerere izagumana.\\nImpamvu: ','Unataka kubatilisha muamala huu wa fedha? Rekodi ya awali itahifadhiwa.\\nSababu: ')+reason.trim()))return;
+  if(!confirm(sheriLocalized('Void this cash movement? The original record will be retained.\nReason: ','Annuler ce mouvement de trésorerie ? L’enregistrement original sera conservé.\nMotif : ','Guhagarika iki gikorwa cy’amafaranga? Inyandiko y’umwimerere izagumana.\nImpamvu: ','Unataka kubatilisha muamala huu wa fedha? Rekodi ya awali itahifadhiwa.\nSababu: ')+reason.trim()))return;
   const reversalDate=accToday();if(accPeriodLocked(reversalDate))return sheriToast(sheriLocalized('The current accounting period is locked. No void was made.','La période comptable actuelle est verrouillée. Aucune annulation n’a été effectuée.','Igihe cy’ibaruramari kirafunze. Nta gikorwa cyahagaritswe.','Kipindi cha sasa cha uhasibu kimefungwa. Hakuna muamala uliobatilishwa.'),'error');
   try{
     await accEnsureBase();const originals=(state.journalEntries||[]).filter(e=>e.source_type==='cash_entry'&&e.source_id===cash.id&&!e.voided);
@@ -8777,10 +9313,10 @@ addOSPurchase=async function(){
     ['Cart quantity exceeds available stock for ','Umubare w’ibicuruzwa wahisemo urenze ibiri mu bubiko kuri '],
     [' added to cart.',' byongewe ku rutonde rw’igurisha.'],
     [' activities returned to the sync queue.',' ibikorwa byongeye gushyirwa ku rutonde rwo kohereza.'],
-    ['Delete this expense?\\nReason: ','Siba aya mafaranga yakoreshejwe?\\nImpamvu: '],
-    ['Delete this ordered purchase?\\nReason: ','Siba ibyo wari watumije?\\nImpamvu: '],
-    ['Delete this cash movement?\\nReason: ','Siba iki gikorwa cy’amafaranga?\\nImpamvu: '],
-    ['Delete this budget?\nReason: ','Siba iyi ngengo y’imari?\\nImpamvu: '],
+    ['Delete this expense?\nReason: ','Siba aya mafaranga yakoreshejwe?\nImpamvu: '],
+    ['Delete this ordered purchase?\nReason: ','Siba ibyo wari watumije?\nImpamvu: '],
+    ['Delete this cash movement?\nReason: ','Siba iki gikorwa cy’amafaranga?\nImpamvu: '],
+    ['Delete this budget?\nReason: ','Siba iyi ngengo y’imari?\nImpamvu: '],
     ['Delete "','Siba "'],
     ['"? Past sales stay in your history, but you won\'t be able to sell it again.','"? Ibyagurishijwe mbere bizaguma mu mateka, ariko ntuzongera kugurisha iki gicuruzwa.'],
     ['Live barcode scanning isn\'t supported in this browser. Try Chrome or Edge, or type the barcode number in manually.','Gusikana kode y’ibicuruzwa ukoresheje kamera ntibishoboka muri iyi browser. Gerageza Chrome cyangwa Edge, cyangwa wandike kode y’igicuruzwa.'],
@@ -8794,10 +9330,10 @@ addOSPurchase=async function(){
     ['Cart quantity exceeds available stock for ','La quantité demandée dépasse le stock disponible pour '],
     [' added to cart.',' ajouté au panier.'],
     [' activities returned to the sync queue.',' opérations ont été remises dans la file de synchronisation.'],
-    ['Delete this expense?\\nReason: ','Supprimer cette dépense ?\\nMotif : '],
-    ['Delete this ordered purchase?\\nReason: ','Supprimer cet achat commandé ?\\nMotif : '],
-    ['Delete this cash movement?\\nReason: ','Supprimer ce mouvement de trésorerie ?\\nMotif : '],
-    ['Delete this budget?\\nReason: ','Supprimer ce budget ?\\nMotif : '],
+    ['Delete this expense?\nReason: ','Supprimer cette dépense ?\nMotif : '],
+    ['Delete this ordered purchase?\nReason: ','Supprimer cet achat commandé ?\nMotif : '],
+    ['Delete this cash movement?\nReason: ','Supprimer ce mouvement de trésorerie ?\nMotif : '],
+    ['Delete this budget?\nReason: ','Supprimer ce budget ?\nMotif : '],
     ['Delete "','Supprimer "'],
     ['"? Past sales stay in your history, but you won\'t be able to sell it again.','" ? Les ventes passées resteront dans votre historique, mais vous ne pourrez plus vendre ce produit.'],
     ['Live barcode scanning isn\'t supported in this browser. Try Chrome or Edge, or type the barcode number in manually.','La lecture des codes-barres par caméra n’est pas prise en charge dans ce navigateur. Essayez Chrome ou Edge, ou saisissez le code manuellement.'],
@@ -9019,7 +9555,7 @@ addOSPurchase=async function(){
   let requiredLocaleKeys=new Set();
 
   const AIBOS_LOCALE_RELEASE_VERSION='14.5.0-rc.6';
-  const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1276;
+  const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1286;
   const AIBOS_LOCALE_CODES=['rw','fr','sw'];
   const AIBOS_LOCALE_CACHE_DB='aibos_locale_cache_v1';
   function isIsolatedLocaleReviewPreview(){
@@ -11390,5 +11926,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 </style>
 
 
+
+<div id="productBatchOverlay" role="dialog" aria-modal="true" aria-labelledby="productBatchTitle" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.72);padding:18px;align-items:center;justify-content:center">
+  <div style="width:min(920px,100%);max-height:92vh;overflow:auto;background:var(--card,#fff);color:var(--text,#111827);border:1px solid var(--border,#d1d5db);border-radius:16px;padding:18px;box-shadow:0 24px 70px rgba(0,0,0,.3)">
+    <div class="row" style="align-items:center;justify-content:space-between;gap:12px"><div><h2 id="productBatchTitle" style="margin:0">Product batches</h2><div class="sub">Traceable stock, expiry dates and FEFO rotation.</div></div><button class="btn secondary" onclick="closeProductBatches()">Close</button></div>
+    <div id="productBatchList" style="margin-top:14px"></div>
+    <div id="productBatchEdit" style="display:none;margin-top:16px;padding:14px;border:1px solid var(--border,#d1d5db);border-radius:12px">
+      <h3 style="margin-top:0">Edit batch details</h3>
+      <div class="formgrid"><div><label>Batch / lot number</label><input id="batchEditNumber" maxlength="120"></div><div><label>Expiry date</label><input id="batchEditExpiry" type="date"></div><div style="grid-column:1/-1"><label>Reason for change</label><textarea id="batchEditReason" rows="2" placeholder="Explain the correction for the audit trail"></textarea></div></div>
+      <div class="actions" style="margin-top:10px"><button class="btn" onclick="saveProductBatchDetails()">Save batch details</button><button class="btn secondary" onclick="cancelProductBatchEdit()">Cancel</button></div>
+    </div>
+  </div>
+</div>
 </body>
 </html>
