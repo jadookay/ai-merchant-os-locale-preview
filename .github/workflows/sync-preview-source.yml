@@ -42,13 +42,15 @@ jobs:
         run: |
           set -euo pipefail
           SOURCE_SHA="$(git -C ../upstream rev-parse HEAD)"
-          curl --fail --silent --show-error --retry 3 --retry-delay 2 \
-            "https://api.github.com/repos/jadookay/ai-merchant-os/commits/${SOURCE_SHA}/check-runs?per_page=100" \
-            -o /tmp/aibos-source-check-runs.json
-          SOURCE_SHA="$SOURCE_SHA" node --input-type=module <<'NODE'
+          API_URL="https://api.github.com/repos/jadookay/ai-merchant-os/commits/${SOURCE_SHA}/check-runs?per_page=100"
+          # GitHub check-runs are created asynchronously. Poll instead of failing
+          # on a normal CI race; never mirror while a required check is pending.
+          for attempt in $(seq 1 18); do
+            curl --fail --silent --show-error --retry 3 --retry-delay 2 "$API_URL" \
+              -o /tmp/aibos-source-check-runs.json
+            set +e
+            SOURCE_SHA="$SOURCE_SHA" node --input-type=module <<'NODE'
           import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          // Mirror only after all required checks pass; scheduled polling retries a pending source branch.
           const required = [
             'regression',
             'localization-release-gate',
@@ -60,23 +62,42 @@ jobs:
           ];
           const payload = JSON.parse(fs.readFileSync('/tmp/aibos-source-check-runs.json', 'utf8'));
           const checks = payload.check_runs || [];
-          const failures = [];
+          const pending = [];
+          const failed = [];
           for (const name of required) {
             const matches = checks.filter(check => check.name === name);
             if (!matches.length) {
-              failures.push(name + ': missing');
+              pending.push(name + ': missing');
               continue;
             }
             for (const check of matches) {
-              if (check.status !== 'completed' || check.conclusion !== 'success') {
-                failures.push(name + ': ' + check.status + '/' + check.conclusion);
-              }
+              if (check.status !== 'completed') pending.push(name + ': ' + check.status);
+              else if (check.conclusion !== 'success') failed.push(name + ': ' + check.conclusion);
             }
           }
-          assert.equal(failures.length, 0,
-            'Canonical source ' + process.env.SOURCE_SHA + ' is not ready to mirror: ' + failures.join('; '));
+          if (failed.length) {
+            console.error('Required canonical checks failed: ' + failed.join('; '));
+            process.exit(2);
+          }
+          if (pending.length) {
+            console.log('Waiting for required checks: ' + pending.join('; '));
+            process.exit(10);
+          }
           console.log('All required source CI checks passed for ' + process.env.SOURCE_SHA + '.');
           NODE
+            result=$?
+            set -e
+            if [[ "$result" -eq 0 ]]; then
+              exit 0
+            elif [[ "$result" -ne 10 ]]; then
+              exit "$result"
+            fi
+            if [[ "$attempt" -eq 18 ]]; then
+              echo "::error::Required checks did not finish within the 6-minute mirror wait window."
+              exit 1
+            fi
+            sleep 20
+          done
 
       - name: Verify exact app, manifest, inventory and draft-pack alignment
         working-directory: fallback
