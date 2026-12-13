@@ -43,6 +43,6 @@ English remains the production-safe language. French, Kinyarwanda and Kiswahili 
 
 ## Automatic synchronization
 
-The `Sync unified preview source` GitHub Actions workflow runs every five minutes and can also be started manually from the Actions tab. It verifies the app blob SHA, manifest, 1,276-key inventory and all three draft packs before mirroring. A successful mirror commit triggers the GitHub Pages deployment workflow.
+The `Sync unified preview source` GitHub Actions workflow polls every five minutes and can also be started manually from the Actions tab. Before mirroring, it requires the canonical source commit's regression, localization, workbook, static, offline-cache and cross-browser CI checks to finish successfully; it then verifies the app blob SHA, manifest, 1,276-key inventory and all three draft packs. If a required check is missing, running or failed, the mirror is held back. A successful mirror commit triggers the GitHub Pages deployment workflow.
 
 If Netlify credits are exhausted, the GitHub Pages fallback remains available. Netlify will resume from the latest canonical Git commit when its deploy capacity becomes available.
