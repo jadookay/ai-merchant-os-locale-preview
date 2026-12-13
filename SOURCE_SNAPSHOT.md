@@ -1,8 +1,8 @@
 # Source mirror status
 
 - Canonical source: https://github.com/jadookay/ai-merchant-os/tree/integration/unified-preview-localization-2026-12-13
-- Canonical commit: 0329569eb09d70537d9292560bc967f6ddef4b3f
-- Canonical tree: 318f458d91faa584a2db292dc55bb42c415ec9af
+- Canonical commit: a4cb31ed18494c1a84d2887469f41e668c64696c
+- Canonical tree: fc4ff07622d28ac500498c6e4fb79b04679af14c
 - App blob: 441c3165f1be5033a67b37f74a5d4d599badefb6
 - Netlify: Deploy Preview #104 follows the same PR branch when deploy capacity is available.
 - Fallback: GitHub Pages deploys this mirror after the sync commit.
