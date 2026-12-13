@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - ".github/workflows/sync-preview-source.yml"
+      - "SOURCE_COMMIT.txt"
 
 permissions:
   contents: write
