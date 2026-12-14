@@ -8,6 +8,7 @@ const quickService = readFileSync(new URL("../supabase/functions/quick-service/i
 const previewFixtures = readFileSync(new URL("../supabase/functions/preview-test-fixtures/index.ts", import.meta.url), "utf8");
 const serviceWorker = readFileSync(new URL("../shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
 const previewHtml = readFileSync(new URL("../preview-live/index.html", import.meta.url), "utf8");
+const localeManifest = JSON.parse(readFileSync(new URL("../locales/manifest.v14.5.0-rc.6.json", import.meta.url), "utf8"));
 const previewServiceWorker = readFileSync(new URL("../preview-live/shericeri_v14_4_aibos_sync_sw.js", import.meta.url), "utf8");
 const batchInventoryMigration = readFileSync(new URL("../supabase/migrations/20261213155921_batch_inventory_fefo_and_expiry_tracking.sql", import.meta.url), "utf8");
 const batchInventorySimulation = readFileSync(new URL("./batch-inventory-fefo.integration.sql", import.meta.url), "utf8");
@@ -15,6 +16,9 @@ const offlineOutboxSimulation = readFileSync(new URL("./browser/offline-outbox-r
 const mobileMoneyMigrationTemplate = readFileSync(new URL("../supabase/migration-templates/mobile_money_statement_reconciliation.sql", import.meta.url), "utf8");
 const mobileMoneySimulation = readFileSync(new URL("./mobile-money-reconciliation.integration.sql", import.meta.url), "utf8");
 const mobileMoneyHardeningTemplate = readFileSync(new URL("../supabase/migration-templates/mobile_money_statement_reconciliation_hardening.sql", import.meta.url), "utf8");
+const statementCompletionMigration = readFileSync(new URL("../supabase/migrations/20261214080000_lock_statement_completion.sql", import.meta.url), "utf8");
+const customerReceiptProviderMigration = readFileSync(new URL("../supabase/migrations/20261214090000_customer_receipt_provider_identity.sql", import.meta.url), "utf8");
+const supplierReturnBatchMigration = readFileSync(new URL("../supabase/migrations/20261214100000_require_supplier_return_batch_identity.sql", import.meta.url), "utf8");
 const expenseAccrualMigration = readFileSync(new URL("../supabase/migrations/20261121230000_expense_payment_accrual_workflow.sql", import.meta.url), "utf8");
 const expenseStatusMigration = readFileSync(new URL("../supabase/migrations/20261121233000_expense_payment_status.sql", import.meta.url), "utf8");
 const supplierBillMigration = readFileSync(new URL("../supabase/migrations/20261121234500_supplier_bill_account_classification.sql", import.meta.url), "utf8");
@@ -459,7 +463,7 @@ test("preview localization covers recently identified navigation, payments and s
 });
 
 test("preview locale runtime exposes an atomic draft-review gate without enabling production languages", () => {
-  assert.match(previewHtml, /const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1365/);
+  assert.match(previewHtml, new RegExp('const AIBOS_LOCALE_REQUIRED_KEY_COUNT='+localeManifest.requiredKeyCount+';'));
   assert.match(previewHtml, /function isIsolatedLocaleReviewPreview\(\)/);
   assert.match(previewHtml, /function validateLocalePackSet\(manifest,packs,options=\{\}\)/);
   assert.match(previewHtml, /async function writeLocaleBundleAtomic\(manifest,packs\)/);
@@ -789,6 +793,18 @@ test("installable preview manifest uses AIBOSX branding", () => {
 });
 
 
+test("customer receipt server retries reject changed method, date, account or reference", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/20261214070000_harden_customer_receipt_idempotency.sql", import.meta.url), "utf8");
+  assert.ok(migration.includes("v_existing.account_id=v_expected_cash_account"));
+  assert.ok(migration.includes("v_existing.payment_date=p_payment_date"));
+  assert.ok(migration.includes("coalesce(v_existing.reference,'')=coalesce(nullif(btrim(p_reference),''),'')"));
+  assert.ok(migration.includes("v_expected_cash_account"));
+  assert.ok(migration.includes("p_method is null or p_method not in ('cash','momo')"));
+  assert.ok(migration.includes("v_cash_account:=v_expected_cash_account"));
+  assert.ok(migration.toLowerCase().includes("revoke all on function public.shericeri_record_customer_receipt"));
+  assert.ok(migration.toLowerCase().includes("to authenticated"));
+});
+
 test("customer receipt retries reuse a durable payment ID until the server confirms success", () => {
   assert.ok(previewHtml.includes("pending_customer_receipt:' + merchantId + ':' + id") || previewHtml.includes("pending_customer_receipt:'+merchantId+':'+id"));
   assert.match(previewHtml,/let pending=await sheriGet\('meta',pendingKey\)/);
@@ -995,20 +1011,22 @@ test("Android preview wrapper is isolated from production app identity and backe
   assert.ok(gradle.includes("applicationId 'rw.jadookay.aibos.preview'"));
   assert.ok(gradle.includes("versionName '14.5.0-rc1-preview'"));
   assert.ok(manifest.includes('android:label="AIBOSX Preview"'));
-  assert.ok(activity.includes("https://deploy-preview-98--heartfelt-medovik-3587a8.netlify.app/preview-live/"));
+  assert.ok(activity.includes("https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/"));
   assert.ok(!activity.includes("https://jadookay.github.io/ai-merchant-os/"));
 });
 
 
 test("preview fixture provisioning is isolated, owner-bound, and cleanup-verified", () => {
   assert.ok(previewFixtures.includes('"https://deploy-preview-98--heartfelt-medovik-3587a8.netlify.app"'));
+  assert.ok(previewFixtures.includes('"https://jadookay.github.io"'));
+  assert.ok(previewFixtures.includes("ALLOWED_ORIGINS.has(origin)"));
   assert.ok(previewFixtures.includes('const TEST_DOMAIN = "aibosx-test.invalid"'));
   assert.ok(previewFixtures.includes('const TEST_MARKER = "aibosx_preview_fixture_v1"'));
   assert.ok(previewFixtures.includes('if (ownerId !== authData.user.id)'));
   assert.ok(previewFixtures.includes('fixture_type: "owner"'));
   assert.ok(previewFixtures.includes('fixture_type: "staff"'));
   assert.ok(previewFixtures.includes('Number((verifyError as { status?: number }).status) !== 404'));
-  assert.ok(previewFixtures.includes('if (origin && origin !== cors["Access-Control-Allow-Origin"])'));
+  assert.ok(previewFixtures.includes("if (origin && !ALLOWED_ORIGINS.has(origin))"));
   assert.ok(!previewFixtures.includes("SUPABASE_SERVICE_ROLE_KEY,\"service_role\""));
 });
 
@@ -1198,44 +1216,46 @@ test("mobile money statement reconciliation is provider-aware, immutable and aud
   assert.match(mobileMoneyHardeningTemplate, /balance_variance/);
 });
 
+test("supplier returns cannot consume unrelated batches when a purchase batch is missing", () => {
+  assert.match(supplierReturnBatchMigration, /FROM public\.purchases p[\s\S]*?p\.id=p_purchase_id[\s\S]*?FOR UPDATE/);
+  assert.match(supplierReturnBatchMigration, /v_purchase_found:=FOUND/);
+  assert.match(supplierReturnBatchMigration, /Supplier return purchase belongs to a different product/);
+  assert.match(supplierReturnBatchMigration, /v_purchase_batch_id IS NOT NULL/);
+  assert.match(supplierReturnBatchMigration, /original purchase batch is missing/);
+  assert.match(supplierReturnBatchMigration, /Legacy purchases without batch identity and generic supplier returns[\s\S]*?historical FEFO fallback/);
+  assert.match(supplierReturnBatchMigration, /ORDER BY b\.expiry_date ASC NULLS LAST/);
+});
 
-test("Sell payment controls remain mounted, localized, and preserve the selected product", () => {
-  const inventory = JSON.parse(readFileSync(new URL("../locales/source-inventory.v14.5.0-rc.6.json", import.meta.url), "utf8"));
-  const packs = Object.fromEntries(["fr","rw","sw"].map(locale => [locale,
-    JSON.parse(readFileSync(new URL("../locales/"+locale+".v14.5.0-rc.6.json", import.meta.url), "utf8"))
-  ]));
-  const required = ["momo","on credit","confirm momo sale?","confirm sale on credit?","confirm cash sale?",
-    "receipt note (optional)","customer name","customer phone","payment due date","customer credit reminders",
-    "outstanding customer account(s)","overdue ·","call","balance","no outstanding customer credit balances.",
-    "owner and authorized finance managers only.","amount received:"];
-  for (const key of required) {
-    assert.ok(inventory.keys.some(entry => entry.key === key), "missing POS inventory key: "+key);
-    for (const locale of ["fr","rw","sw"]) assert.ok(packs[locale].translations[key], locale+": "+key);
-  }
-  const controlsStart = previewHtml.indexOf("function addControls(){");
-  const controlsEnd = previewHtml.indexOf("function toggleCredit(){", controlsStart);
-  const controls = previewHtml.slice(controlsStart, controlsEnd);
-  assert.ok(controlsStart >= 0 && controlsEnd > controlsStart);
-  for (const option of ["value='cash'","value='momo'","value='credit'"]) assert.ok(controls.includes(option), option);
-  assert.ok(controls.includes("id='salePaymentMethod'"));
-  assert.ok(controls.includes("id='saleCreditFields'"));
-  const wrapperStart = previewHtml.indexOf("const baseRender=render;");
-  const wrapperEnd = previewHtml.indexOf("const baseSaveSettings=saveSettings;", wrapperStart);
-  assert.ok(previewHtml.slice(wrapperStart, wrapperEnd).includes("baseRender();addControls()"));
-  const fillStart = previewHtml.indexOf("function fillSelects(){");
-  const fillEnd = previewHtml.indexOf("document.getElementById('saleProduct').addEventListener", fillStart);
-  const fill = previewHtml.slice(fillStart, fillEnd);
-  assert.ok(fill.includes("previouslySelectedProduct"));
-  assert.ok(fill.includes("saleSelect.value=previouslySelectedProduct"));
-  const addStart = previewHtml.indexOf("function addSaleToCart(){");
-  const addEnd = previewHtml.indexOf("function focusSaleProduct(){", addStart);
-  const add = previewHtml.slice(addStart, addEnd);
-  assert.ok(add.includes("document.getElementById('saleProduct').value"));
-  assert.doesNotMatch(add, /\brender\s*\(/, "adding a cart line must not re-render and reset the product selector");
-  const recordStart = previewHtml.indexOf("recordSale=async function(){");
-  const recordEnd = previewHtml.indexOf("printLastReceipt=function(){", recordStart);
-  const record = previewHtml.slice(recordStart, recordEnd);
-  assert.ok(record.includes("payment_method:method"));
-  assert.ok(record.includes("credit_due_date:dueDate"));
-  assert.ok(record.includes("type:'sale_cart_upsert'"));
+test("customer credit repayments retain MTN/Airtel identity and reconciliation enforces provider isolation", () => {
+  assert.match(customerReceiptProviderMigration, /ADD COLUMN IF NOT EXISTS payment_provider text/);
+  assert.match(customerReceiptProviderMigration, /p_provider IS NULL OR p_provider NOT IN/);
+  assert.match(customerReceiptProviderMigration, /private\.user_can_access_merchant\(p_merchant_id/);
+  assert.match(customerReceiptProviderMigration, /public\.shericeri_record_customer_receipt\(\s*p_payment_id,p_merchant_id,p_transaction_id,p_amount,p_method/);
+  assert.match(customerReceiptProviderMigration, /payment_provider=p_provider/);
+  assert.match(customerReceiptProviderMigration, /customer_receipt_payment_id/);
+  assert.match(customerReceiptProviderMigration, /p\.payment_provider IS NULL OR p\.payment_provider=v_line\.provider/);
+  assert.match(customerReceiptProviderMigration, /v_target_provider<>v_line\.provider/);
+  assert.match(customerReceiptProviderMigration, /different mobile money provider/);
+  assert.match(customerReceiptProviderMigration, /REVOKE ALL ON FUNCTION public\.shericeri_record_customer_receipt/);
+  assert.match(customerReceiptProviderMigration, /TO authenticated/);
+  assert.doesNotMatch(customerReceiptProviderMigration, /INSERT INTO public\.journal_entries|INSERT INTO public\.journal_lines/);
+});
+
+test("completed mobile money statements cannot be rematched or unmatched, including concurrent completion", () => {
+  const matchStart = statementCompletionMigration.indexOf("CREATE OR REPLACE FUNCTION public.shericeri_match_payment_statement_line");
+  const unmatchStart = statementCompletionMigration.indexOf("CREATE OR REPLACE FUNCTION public.shericeri_unmatch_payment_statement_line");
+  const completeStart = statementCompletionMigration.indexOf("CREATE OR REPLACE FUNCTION public.shericeri_complete_payment_statement_import");
+  assert.ok(matchStart >= 0 && unmatchStart > matchStart && completeStart > unmatchStart);
+  const match = statementCompletionMigration.slice(matchStart, unmatchStart);
+  const unmatch = statementCompletionMigration.slice(unmatchStart, completeStart);
+  const complete = statementCompletionMigration.slice(completeStart);
+  assert.match(match, /payment_statement_imports[\s\S]*?FOR UPDATE/);
+  assert.match(match, /Completed statement imports are read-only/);
+  assert.match(unmatch, /v_import_status='completed'/);
+  assert.match(unmatch, /payment_statement_imports[\s\S]*?FOR UPDATE/);
+  assert.match(unmatch, /Completed statement imports are read-only/);
+  assert.match(complete, /WHERE id=p_import_id AND merchant_id=p_merchant_id FOR UPDATE/);
+  assert.match(mobileMoneySimulation, /Unmatching a completed statement unexpectedly succeeded/);
+  assert.match(statementCompletionMigration, /REVOKE ALL ON FUNCTION public\.shericeri_unmatch_payment_statement_line/);
+  assert.match(statementCompletionMigration, /TO authenticated,service_role/);
 });

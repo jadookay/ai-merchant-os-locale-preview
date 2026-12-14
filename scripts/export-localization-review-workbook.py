@@ -12,6 +12,11 @@ inventory = json.loads((ROOT / "locales/source-inventory.v14.5.0-rc.6.json").rea
 packs = {code: json.loads((ROOT / f"locales/{code}.v14.5.0-rc.6.json").read_text(encoding="utf-8")) for code in ("fr", "rw", "sw")}
 documents = json.loads((ROOT / "locales/document-output-translation-draft.v14.5.0-rc.4.json").read_text(encoding="utf-8"))
 doc_audit = json.loads((ROOT / "locales/document-output-implementation-audit.v14.5.0-rc.6.json").read_text(encoding="utf-8"))
+reconciliation = json.loads((ROOT / "locales/dynamic-surface-reconciliation.v14.5.0-rc.6.json").read_text(encoding="utf-8"))
+dynamic = reconciliation["userFacingReconciliation"]
+exceptions = reconciliation["exceptionPaths"]
+callsite = reconciliation["existingTranslationCallsites"]
+editorial_qa = json.loads((ROOT / "locales/editorial-qa-log.v14.5.0-rc.6.json").read_text(encoding="utf-8"))
 
 keys = inventory["keys"]
 required = inventory["counts"]["requiredKeys"]
@@ -28,29 +33,30 @@ overview.title = "Overview"
 overview.append(["AIBOSX LANGUAGE REVIEW WORKBOOK", VERSION])
 overview.append(["Field", "Evidence / value"])
 overview_rows = [
-    ["Source branch", "feature/atomic-localization-release-2026-12-12"],
-    ["Pull request", "PR #100 — preview-only, draft, not merged"],
+    ["Source branch", "feature/rendered-document-validation-ci-2026-12-14"],
+    ["Pull request", "PR #106 — preview-only, draft, not merged"],
     ["Required source keys", required],
     ["Canonical baseline keys", inventory["counts"]["canonicalBaselineKeys"]],
     ["Dynamic candidate records", inventory["counts"]["dynamicCandidateRecords"]],
     ["Additional document-output keys", inventory["counts"]["documentOutputUniqueKeysAdded"]],
-    ["French pack", "1,265 draft translations; complete=false; native review pending"],
-    ["Kinyarwanda pack", "1,265 draft translations; complete=false; native review pending"],
-    ["Kiswahili pack", "1,265 draft translations; complete=false; native and voice review pending"],
-    ["Product activation", "English only. French, Kinyarwanda and Kiswahili remain disabled."],
+    ["French pack", f'{len(packs["fr"]["translations"]):,} draft translations; complete=false; native review pending'],
+    ["Kinyarwanda pack", f'{len(packs["rw"]["translations"]):,} draft translations; complete=false; native review pending'],
+    ["Kiswahili pack", f'{len(packs["sw"]["translations"]):,} draft translations; complete=false; native and voice review pending'],
+    ["Production activation", "English only. Draft French, Kinyarwanda and Kiswahili packs are selectable only in the isolated review preview; not enabled in production."],
     ["Document surfaces", f'{doc_audit["documentCoverage"]["activeSurfaces"]} active surfaces; {doc_audit["documentCoverage"]["labelOccurrences"]} label occurrences'],
-    ["Dynamic reconciliation", "250/251 unique candidates covered; 1 composite excluded; 0 unresolved"],
-    ["Existing translation callsites", "102 checked: 101 exact matches, 1 contextual-only; 0 placeholder mismatches"],
-    ["Exception propagation", "106 statically traced; 0 raw merchant-facing exposures; runtime failure injection pending"],
-    ["Offline packs", "Versioned IndexedDB cache, atomic transaction and rollback implemented; browser failure injection pending"],
-    ["Document rendering", "Source localization implemented; rendered PDF, printer, export round-trip and physical device validation pending"],
+    ["Editorial cleanup", f'{editorial_qa["summary"]["total"]} conservative wording/casing fixes logged; native review still required'],
+    ["Dynamic reconciliation", f'{dynamic["uniqueCovered"]}/{dynamic["candidateCount"]} unique candidates covered; {dynamic["excludedCompositeCandidates"]} composite excluded; {dynamic["unresolvedUserFacingCandidates"]} unresolved'],
+    ["Existing translation callsites", f'{callsite["candidateCount"]} checked: {callsite["sourceCallsiteFound"]} exact matches, {callsite["candidateCount"]-callsite["sourceCallsiteFound"]} contextual-only; 0 placeholder mismatches'],
+    ["Exception propagation", f'{exceptions["candidateCount"]} statically traced; {exceptions["rawMessageExposureCount"]} raw merchant-facing exposures; runtime failure injection pending'],
+    ["Offline packs", "Versioned IndexedDB cache and atomic rollback; 8 browser failure-injection scenarios and offline outbox restart recovery passed; physical-device offline validation pending."],
+    ["Document rendering", "Chromium PDF, Word-compatible HTML .doc, Excel, CSV and 58/80 mm receipt-PDF simulations passed; physical-printer and desktop/Android checks remain pending."],
     ["Safety", "No production merge/deploy. No transaction, payment, inventory, journal, accounting formula or sync/idempotency logic changed."],
-    ["Workbook contents", "Complete 1,265-key English/French/Kinyarwanda/Kiswahili inventory, document-output occurrences, namespace summary and release gates."],
+    ["Workbook contents", f'Complete {required:,}-key English/French/Kinyarwanda/Kiswahili inventory, document-output occurrences, namespace summary, editorial QA log and release gates.'],
 ]
 for row in overview_rows:
     overview.append(row)
 
-sheet = wb.create_sheet("All 1,265 Translations")
+sheet = wb.create_sheet(f"All {required:,} Translations")
 sheet.append(["Source key", "English source", "Namespace", "Source origins", "French draft (fr)", "Kinyarwanda draft (rw)", "Kiswahili draft (sw)", "FR decision", "RW decision", "SW decision", "Reviewer", "Review date", "Reviewer notes"])
 for item in keys:
     key = item["key"]
@@ -71,16 +77,28 @@ for surface in documents.get("surfaces", []):
     for entry in surface.get("entries", []):
         doc_review.append([surface["surface"], entry["source"], entry.get("fr", ""), entry.get("rw", ""), entry.get("sw", ""), "Pending", "Pending", "Pending", ""])
 
+qa_sheet = wb.create_sheet("Editorial QA Notes")
+qa_sheet.append(["Locale", "English source key", "Previous draft", "Editorial revision", "Reason", "Review status", "Native reviewer", "Native reviewer notes"])
+for change in editorial_qa["changes"]:
+    qa_sheet.append([change["locale"], change["key"], change["before"], change["after"], change["reason"], "Native review required", "", ""])
+qa_sheet.freeze_panes = "F2"
+qa_sheet.auto_filter.ref = qa_sheet.dimensions
+for i, width in enumerate([14, 48, 48, 52, 70, 24, 24, 55], 1):
+    qa_sheet.column_dimensions[get_column_letter(i)].width = width
+for r in range(2, qa_sheet.max_row + 1):
+    qa_sheet.row_dimensions[r].height = 42
+    qa_sheet.cell(r, 6).fill = PatternFill("solid", fgColor="FFF2CC")
+
 gates = wb.create_sheet("Release Gates")
 gates.append(["Gate", "Current status", "Evidence / remaining work"])
 for row in [
-    ["Key parity", "Passed statically", "All three draft packs contain exactly the 1,265 inventory keys."],
-    ["Dynamic user-facing strings", "Draft coverage complete", "148 new drafts plus 102 existing translations; native semantic review remains."],
-    ["Exception propagation", "Static trace complete", "106 paths traced; real browser/runtime failure injection remains."],
-    ["Document source localization", "Implemented", "Six active surfaces localized; rendered output and print layout validation remains."],
+    ["Key parity", "Passed statically", f"All three draft packs contain exactly {required:,} inventory keys."],
+    ["Dynamic user-facing strings", "Draft coverage complete", f'{dynamic["newDynamicDrafts"]} new drafts plus {dynamic["preExistingTranslations"]} existing translations; {dynamic["unresolvedUserFacingCandidates"]} unresolved; native semantic review remains.'],
+    ["Exception propagation", "Static trace complete", f'{exceptions["candidateCount"]} paths traced; {exceptions["rawMessageExposureCount"]} raw merchant-facing exposures; runtime failure injection remains.'],
+    ["Document source localization", "Browser simulations passed", f'{doc_audit["documentCoverage"]["activeSurfaces"]} active surfaces; {doc_audit["documentCoverage"]["labelOccurrences"]} labels; physical printer and device validation remain.'],
     ["Native terminology review", "Not started", "Review every translation and approve/revise each locale."],
     ["Shericeri voice review", "Not approved", "Check spoken phrasing, STT/TTS availability, pronunciation and fallbacks."],
-    ["Atomic offline pack failure injection", "Pending", "Test interrupted fetch, corrupt pack, IndexedDB quota/abort, rollback and no partial locale switch."],
+    ["Atomic offline pack failure injection", "Passed in browser simulation", "8 browser failure-injection scenarios and offline outbox restart recovery passed; physical-device offline validation remains."],
     ["Physical devices", "Pending", "Verify Android and desktop browsers, reload persistence, offline use and generated output."],
     ["Enablement", "Blocked", "Do not enable any non-English locale until every release gate passes."]
 ]:
@@ -89,13 +107,14 @@ for row in [
 readme = wb.create_sheet("Reviewer Instructions")
 readme.append(["Step", "Instructions"])
 for row in [
-    ["1. Review the complete inventory", "Use 'All 1,265 Translations'. Filter by namespace or search the English source."],
+    ["1. Review the complete inventory", f"Use 'All {required:,} Translations'. Filter by namespace or search the English source."],
     ["2. Review each language independently", "Choose Approved or Needs revision in each locale decision column. Check meaning and screen context, not just literal wording."],
+    ["2a. Check editorial QA notes", "Review every item in Editorial QA Notes. These conservative edits are not native-speaker approvals; accept or revise them in context."],
     ["3. Record corrections", "Enter suggested wording and context in Reviewer notes. Preserve placeholders, amounts, dates, identifiers and merchant-entered content."],
     ["4. Review documents separately", "Use 'Document Output Review' for receipts, invoices, payment receipts, supplier bills, statements and inventory reports."],
     ["5. Check context in preview", "Open preview-live/language-review.html on the isolated preview. It loads draft packs side-by-side without enabling them in the merchant app."],
     ["6. Return feedback", "Save the reviewed workbook and share it. The review workbench also exports CSV/JSON feedback."],
-    ["7. Preserve release safety", "Do not enable languages or merge/deploy PR #100. Native and voice approvals are release gates."]
+    ["7. Preserve release safety", "Do not enable languages or merge/deploy PR #106. Native and voice approvals are release gates."]
 ]:
     readme.append(row)
 

@@ -1,40 +1,29 @@
 {
   "schemaVersion": 1,
   "releaseLine": "V14.5.0-rc.6",
-  "status": "source-localized-awaiting-render-validation",
+  "status": "source-localized-and-render-simulated-native-review-pending",
   "sourceSnapshot": {
     "path": "preview-live/index.html",
-    "blobSha": "279879803c6d1792820a203c7f8aea71e5a19789",
-    "lineCount": 11947
+    "blobSha": "031e1098c972a96ce2014d174a0442287869814e",
+    "lineCount": 11992,
+    "ref": "feature/rendered-document-validation-ci-2026-12-14"
   },
   "documentCoverage": {
     "activeSurfaces": 6,
-    "labelOccurrences": 75,
-    "uniqueSourceStrings": 67,
-    "uniqueNormalizedKeys": 66,
-    "additionalCanonicalKeys": 29,
+    "labelOccurrences": 78,
+    "uniqueSourceStrings": 70,
+    "uniqueNormalizedKeys": 69,
+    "additionalCanonicalKeys": 32,
     "allThreeDraftLocalesCovered": true,
-    "inventoryKeyCount": 1365,
-    "rendererInvocationSimulation": "passed",
-    "rendererSimulationTestCount": 4,
-    "rendererSimulationOutputs": [
-      "POS receipt HTML",
-      "inventory movement report",
-      "customer invoice PDF generator",
-      "payment receipt PDF generator",
-      "supplier bill PDF generator"
-    ],
-    "renderedPdfValidation": "pending",
-    "thermalPrinterValidation": "pending",
-    "wordExcelCsvRoundTrip": "pending"
+    "inventoryKeyCount": 1375
   },
   "surfaces": [
     {
       "surface": "POS thermal receipt",
       "functionName": "printLastReceipt=function(){",
-      "labelOccurrences": 17,
+      "labelOccurrences": 20,
       "localization": "Explicit English, French, Kinyarwanda and Kiswahili labels; locale-aware date/time and currency formatting; configured 58mm/80mm width preserved.",
-      "sourceLine": 11124,
+      "sourceLine": 11863,
       "active": true,
       "status": "source-localized"
     },
@@ -43,7 +32,7 @@
       "functionName": "async function accInvoicePdf(id){",
       "labelOccurrences": 11,
       "localization": "Explicit four-language labels; localized issue/due dates and currency formatting; jsPDF language metadata set.",
-      "sourceLine": 6715,
+      "sourceLine": 7156,
       "active": true,
       "status": "source-localized"
     },
@@ -52,7 +41,7 @@
       "functionName": "async function accReceiptPdf(id){",
       "labelOccurrences": 5,
       "localization": "Explicit four-language labels; localized date and currency formatting; jsPDF language metadata set.",
-      "sourceLine": 6731,
+      "sourceLine": 7172,
       "active": true,
       "status": "source-localized"
     },
@@ -61,7 +50,7 @@
       "functionName": "async function accBillPdf(id){",
       "labelOccurrences": 9,
       "localization": "Locale-aware label helper; Kiswahili fallback resolves through the complete draft locale dictionary; localized dates and money; includes generated-by footer.",
-      "sourceLine": 6747,
+      "sourceLine": 7188,
       "active": true,
       "status": "source-localized"
     },
@@ -70,7 +59,7 @@
       "functionName": "async function exportStatement(id,title,kind){",
       "labelOccurrences": 8,
       "localization": "Dictionary-backed document labels; locale metadata for HTML/PDF; localized report headings and reporting period; CSV/XLSX/Word/PDF outputs retain source data.",
-      "sourceLine": 7095,
+      "sourceLine": 7757,
       "active": true,
       "status": "source-localized"
     },
@@ -79,7 +68,7 @@
       "functionName": "function renderInventoryMovementReport(report){",
       "labelOccurrences": 25,
       "localization": "Explicit four-language labels; locale-aware date/time and currency formatting; product/user-entered content remains unchanged.",
-      "sourceLine": 3173,
+      "sourceLine": 3498,
       "active": true,
       "status": "source-localized"
     }
@@ -96,16 +85,16 @@
     "placeholderParity": "passed",
     "jsPdfLanguageMetadata": "present",
     "localeDateAndCurrencyHelpers": "present",
-    "renderedPdfValidation": "not-run",
-    "thermalPrinterValidation": "not-run",
-    "wordExcelCsvRoundTrip": "not-run",
-    "desktopAndroidVisualValidation": "not-run",
-    "nativeTerminologyReview": "not-started"
+    "renderedPdfValidation": "invoice-payment-receipt-supplier-bill-and-financial-statement-PDF-browser-generation-passed",
+    "thermalPrinterValidation": "58mm-and-80mm-print-PDF-simulation-passed; physical-printer-not-tested",
+    "wordExcelCsvRoundTrip": "Word-compatible-HTML-DOC-Excel-CSV-export-simulation-passed",
+    "desktopAndroidVisualValidation": "pending",
+    "nativeTerminologyReview": "pending"
   },
   "releaseGate": {
     "humanReview": "not-approved",
     "voiceReview": "not-approved",
-    "documentOutputGate": "blocked-pending-render-and-native-review",
+    "documentOutputGate": "render-simulation-passed; native terminology and physical-device review pending",
     "languageEnablement": false,
     "productionMerge": false,
     "deployment": false
