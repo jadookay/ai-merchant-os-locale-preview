@@ -1,5 +1,7 @@
 name: Sync unified preview source
 
+# PR #106 isolated preview mirror is gated by the canonical regression and localization audits.
+
 on:
   workflow_dispatch:
   # Poll the canonical integration branch every five minutes; every mirror records its exact source SHA.
