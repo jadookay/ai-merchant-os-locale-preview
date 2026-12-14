@@ -1,6 +1,6 @@
 name: Sync unified preview source
 
-# PR #106 isolated preview mirror is gated by canonical regression/localization audits; RC6 Android metadata update cb23d9a8 is ready to mirror.
+# PR #106 isolated preview mirror is gated by canonical regression/localization audits; Android evidence refresh 59e33c4 is ready to mirror.
 
 on:
   workflow_dispatch:
