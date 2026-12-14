@@ -4,4 +4,4 @@ canonical_commit=df968362b1ffc03badcca48fd0a539160086961e
 canonical_tree=a91c63f533e889051d1840e5db1be91a1a71c460
 preview_app_blob=9896d365e83ac194bfa970c745b62296dcb87073
 netlify_target=Deploy Preview for PR #106 (subject to Netlify deploy capacity)
-mirrored_at_utc=pending-canonical-sync
+mirrored_at_utc=2026-12-14T12:29:23Z
