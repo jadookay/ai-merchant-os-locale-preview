@@ -1,6 +1,6 @@
 name: Sync unified preview source
 
-# PR #106 isolated preview mirror is gated by the canonical regression and localization audits.
+# PR #106 isolated preview mirror is gated by canonical regression/localization audits; evidence refresh 43779cd5 is ready to mirror.
 
 on:
   workflow_dispatch:
