@@ -28,11 +28,11 @@ jobs:
           ref: main
           path: fallback
 
-      - name: Check out canonical PR104 source
+      - name: Check out canonical PR106 isolated preview source
         uses: actions/checkout@v4
         with:
           repository: jadookay/ai-merchant-os
-          ref: integration/unified-preview-localization-2026-12-13
+          ref: feature/rendered-document-validation-ci-2026-12-14
           path: upstream
           persist-credentials: false
 
@@ -126,7 +126,7 @@ jobs:
           and no database migration is executed by this workflow.
 
           The previous divergent PR100 app snapshot and duplicate legacy preview were
-          removed after the unified PR104 application passed its release gates.
+          removed after the unified PR106 application passed its release gates.
           PR95 privacy/terms drafts remain under /review-candidates/pr-95 for legal review.
           EOF
 
@@ -136,11 +136,11 @@ jobs:
           SHORT_SHA="$(printf '%s' "$SOURCE_SHA" | cut -c1-12)"
           {
             echo "canonical_repository=jadookay/ai-merchant-os"
-            echo "canonical_branch=integration/unified-preview-localization-2026-12-13"
+            echo "canonical_branch=feature/rendered-document-validation-ci-2026-12-14"
             echo "canonical_commit=$SOURCE_SHA"
             echo "canonical_tree=$SOURCE_TREE"
             echo "preview_app_blob=$APP_BLOB_SHA"
-            echo "netlify_target=Deploy Preview #104 (subject to Netlify deploy capacity)"
+            echo "netlify_target=Deploy Preview for PR #106 (subject to Netlify deploy capacity)"
             echo "mirrored_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > SOURCE_COMMIT.txt
 
