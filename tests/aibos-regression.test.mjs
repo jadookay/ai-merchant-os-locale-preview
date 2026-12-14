@@ -459,7 +459,7 @@ test("preview localization covers recently identified navigation, payments and s
 });
 
 test("preview locale runtime exposes an atomic draft-review gate without enabling production languages", () => {
-  assert.match(previewHtml, /const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1286/);
+  assert.match(previewHtml, /const AIBOS_LOCALE_REQUIRED_KEY_COUNT=1365/);
   assert.match(previewHtml, /function isIsolatedLocaleReviewPreview\(\)/);
   assert.match(previewHtml, /function validateLocalePackSet\(manifest,packs,options=\{\}\)/);
   assert.match(previewHtml, /async function writeLocaleBundleAtomic\(manifest,packs\)/);
@@ -1196,4 +1196,46 @@ test("mobile money statement reconciliation is provider-aware, immutable and aud
   assert.match(mobileMoneyHardeningTemplate, /ON CONFLICT \(merchant_id,provider,source_file_sha256\)/);
   assert.match(mobileMoneyHardeningTemplate, /phone_amount_date/);
   assert.match(mobileMoneyHardeningTemplate, /balance_variance/);
+});
+
+
+test("Sell payment controls remain mounted, localized, and preserve the selected product", () => {
+  const inventory = JSON.parse(readFileSync(new URL("../locales/source-inventory.v14.5.0-rc.6.json", import.meta.url), "utf8"));
+  const packs = Object.fromEntries(["fr","rw","sw"].map(locale => [locale,
+    JSON.parse(readFileSync(new URL("../locales/"+locale+".v14.5.0-rc.6.json", import.meta.url), "utf8"))
+  ]));
+  const required = ["momo","on credit","confirm momo sale?","confirm sale on credit?","confirm cash sale?",
+    "receipt note (optional)","customer name","customer phone","payment due date","customer credit reminders",
+    "outstanding customer account(s)","overdue ·","call","balance","no outstanding customer credit balances.",
+    "owner and authorized finance managers only.","amount received:"];
+  for (const key of required) {
+    assert.ok(inventory.keys.some(entry => entry.key === key), "missing POS inventory key: "+key);
+    for (const locale of ["fr","rw","sw"]) assert.ok(packs[locale].translations[key], locale+": "+key);
+  }
+  const controlsStart = previewHtml.indexOf("function addControls(){");
+  const controlsEnd = previewHtml.indexOf("function toggleCredit(){", controlsStart);
+  const controls = previewHtml.slice(controlsStart, controlsEnd);
+  assert.ok(controlsStart >= 0 && controlsEnd > controlsStart);
+  for (const option of ["value='cash'","value='momo'","value='credit'"]) assert.ok(controls.includes(option), option);
+  assert.ok(controls.includes("id='salePaymentMethod'"));
+  assert.ok(controls.includes("id='saleCreditFields'"));
+  const wrapperStart = previewHtml.indexOf("const baseRender=render;");
+  const wrapperEnd = previewHtml.indexOf("const baseSaveSettings=saveSettings;", wrapperStart);
+  assert.ok(previewHtml.slice(wrapperStart, wrapperEnd).includes("baseRender();addControls()"));
+  const fillStart = previewHtml.indexOf("function fillSelects(){");
+  const fillEnd = previewHtml.indexOf("document.getElementById('saleProduct').addEventListener", fillStart);
+  const fill = previewHtml.slice(fillStart, fillEnd);
+  assert.ok(fill.includes("previouslySelectedProduct"));
+  assert.ok(fill.includes("saleSelect.value=previouslySelectedProduct"));
+  const addStart = previewHtml.indexOf("function addSaleToCart(){");
+  const addEnd = previewHtml.indexOf("function focusSaleProduct(){", addStart);
+  const add = previewHtml.slice(addStart, addEnd);
+  assert.ok(add.includes("document.getElementById('saleProduct').value"));
+  assert.doesNotMatch(add, /\brender\s*\(/, "adding a cart line must not re-render and reset the product selector");
+  const recordStart = previewHtml.indexOf("recordSale=async function(){");
+  const recordEnd = previewHtml.indexOf("printLastReceipt=function(){", recordStart);
+  const record = previewHtml.slice(recordStart, recordEnd);
+  assert.ok(record.includes("payment_method:method"));
+  assert.ok(record.includes("credit_due_date:dueDate"));
+  assert.ok(record.includes("type:'sale_cart_upsert'"));
 });

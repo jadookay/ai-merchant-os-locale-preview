@@ -4,8 +4,8 @@
   "status": "source-localized-awaiting-render-validation",
   "sourceSnapshot": {
     "path": "preview-live/index.html",
-    "blobSha": "441c3165f1be5033a67b37f74a5d4d599badefb6",
-    "lineCount": 11946
+    "blobSha": "279879803c6d1792820a203c7f8aea71e5a19789",
+    "lineCount": 11947
   },
   "documentCoverage": {
     "activeSurfaces": 6,
@@ -14,7 +14,7 @@
     "uniqueNormalizedKeys": 66,
     "additionalCanonicalKeys": 29,
     "allThreeDraftLocalesCovered": true,
-    "inventoryKeyCount": 1266
+    "inventoryKeyCount": 1365
   },
   "surfaces": [
     {

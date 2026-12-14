@@ -7,17 +7,19 @@
     "canonicalBaseline": "locales/source-inventory.v14.5.0-rc.2.json",
     "dynamicTranslationDraft": "locales/dynamic-surface-translation-draft.v14.5.0-rc.6.json",
     "sourcePath": "preview-live/index.html",
-    "sourceBlobSha": "441c3165f1be5033a67b37f74a5d4d599badefb6",
-    "method": "Union of verified canonical inventory, 148 source-reconciled dynamic UI translations, 29 document/report labels, and 10 additional static financial-statement labels introduced by the latest PR98 preview app; excludes one non-callsite composite.; adds 10 static batch-inventory labels introduced in the unified preview",
+    "sourceBlobSha": "279879803c6d1792820a203c7f8aea71e5a19789",
+    "method": "Union of verified canonical inventory, 148 source-reconciled dynamic UI translations, 29 document/report labels, and 10 additional static financial-statement labels introduced by the latest PR98 preview app; excludes one non-callsite composite.; adds 10 static batch-inventory labels introduced in the unified preview; adds 18 audited financial report output labels; adds 17 localized POS customer-credit and payment UI labels.; adds two inventory movement report status templates with count placeholders.",
     "documentOutputDraft": "locales/document-output-translation-draft.v14.5.0-rc.4.json"
   },
   "counts": {
-    "requiredKeys": 1286,
+    "requiredKeys": 1365,
     "canonicalBaselineKeys": 1088,
     "dynamicCandidateRecords": 148,
     "excludedCompositeCandidates": 1,
     "documentOutputUniqueKeysAdded": 29,
-    "mergedPreviewStaticReportKeysAdded": 10
+    "mergedPreviewStaticReportKeysAdded": 30,
+    "additionalSalesPaymentKeysAdded": 17,
+    "additionalInventoryMovementKeysAdded": 2
   },
   "requiredNamespaces": [
     "accessibility",
@@ -194,6 +196,15 @@
       "namespace": "core",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "↻ a new transaction was detected. updating statements...",
+      "source": "↻ A new transaction was detected. Updating statements…",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -476,12 +487,39 @@
       ]
     },
     {
+      "key": "✓ cash movement reconciles.",
+      "source": "✓ Cash movement reconciles.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "✓ check ledger integrity",
       "source": "✓ Check ledger integrity",
       "namespace": "accounting",
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "✓ debits and credits balance.",
+      "source": "✓ Debits and credits balance.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "✓ financial statements are verified.",
+      "source": "✓ Financial statements are verified.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -1344,6 +1382,15 @@
       ]
     },
     {
+      "key": "all financial statements",
+      "source": "All financial statements",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "all movements",
       "source": "All movements",
       "namespace": "core",
@@ -1429,6 +1476,15 @@
       "origins": [
         "document-output-audit",
         "document-output-translation-draft"
+      ]
+    },
+    {
+      "key": "amount received:",
+      "source": "Amount received:",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -1583,6 +1639,14 @@
       ]
     },
     {
+      "key": "assets",
+      "source": "Assets",
+      "namespace": "reports",
+      "origins": [
+        "runtime-dictionary"
+      ]
+    },
+    {
       "key": "assets, liabilities and equity",
       "source": "Assets, liabilities and equity",
       "namespace": "reports",
@@ -1702,6 +1766,15 @@
       ]
     },
     {
+      "key": "balance",
+      "source": "Balance",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "balance sheet",
       "source": "Balance Sheet",
       "namespace": "accounting",
@@ -1767,6 +1840,14 @@
       "origins": [
         "document-output-audit",
         "document-output-translation-draft"
+      ]
+    },
+    {
+      "key": "beginning",
+      "source": "Beginning",
+      "namespace": "reports",
+      "origins": [
+        "financial-statement-export"
       ]
     },
     {
@@ -1956,6 +2037,15 @@
       ]
     },
     {
+      "key": "call",
+      "source": "Call",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "cancel",
       "source": "Cancel",
       "namespace": "core",
@@ -2053,6 +2143,15 @@
       ]
     },
     {
+      "key": "cash flows are classified using the account on the other side of each journal entry. current assets and liabilities, income, cost of sales and expenses are operating; non-current assets are investing; equity and non-current liabilities are financing. transfers between cash-equivalent accounts are excluded.",
+      "source": "Cash flows are classified using the account on the other side of each journal entry. Current assets and liabilities, income, cost of sales and expenses are operating; non-current assets are investing; equity and non-current liabilities are financing. Transfers between cash-equivalent accounts are excluded.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "cash in",
       "source": "Cash in",
       "namespace": "pos",
@@ -2083,6 +2182,15 @@
       "namespace": "pos",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "cash movement in selected period",
+      "source": "Cash movement in selected period",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
@@ -2418,6 +2526,15 @@
       ]
     },
     {
+      "key": "code",
+      "source": "Code",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "cogs",
       "source": "cogs",
       "namespace": "core",
@@ -2484,12 +2601,30 @@
       ]
     },
     {
+      "key": "confirm cash sale?",
+      "source": "Confirm cash sale?",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "confirm import",
       "source": "Confirm import",
       "namespace": "core",
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "confirm momo sale?",
+      "source": "Confirm MoMo sale?",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -2517,6 +2652,15 @@
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "confirm sale on credit?",
+      "source": "Confirm sale on credit?",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -2628,6 +2772,15 @@
       "namespace": "finance",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "cost of goods sold (cogs)",
+      "source": "Cost of goods sold (COGS)",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -2957,6 +3110,15 @@
       ]
     },
     {
+      "key": "customer credit reminders",
+      "source": "Customer credit reminders",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "customer details, balances and purchase history.",
       "source": "Customer details, balances and purchase history.",
       "namespace": "parties",
@@ -2984,6 +3146,15 @@
       ]
     },
     {
+      "key": "customer name",
+      "source": "Customer name",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "customer name:",
       "source": "customer name:",
       "namespace": "parties",
@@ -2999,6 +3170,24 @@
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "customer phone",
+      "source": "Customer phone",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
+      "key": "customer receipts recorded",
+      "source": "Customer receipts recorded",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
@@ -3881,6 +4070,15 @@
       ]
     },
     {
+      "key": "equity including current-period profit",
+      "source": "Equity including current-period profit",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "error",
       "source": "error",
       "namespace": "core",
@@ -4190,11 +4388,47 @@
       ]
     },
     {
+      "key": "financial statements are not verified. check journal integrity, inventory reconciliation, trial balance and server refresh before relying on these figures.",
+      "source": "Financial statements are NOT verified. Check journal integrity, inventory reconciliation, Trial Balance and server refresh before relying on these figures.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "financial summary",
       "source": "financial summary",
       "namespace": "reports",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "financing activities",
+      "source": "Financing activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "financing cash inflows",
+      "source": "Financing cash inflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "financing cash outflows",
+      "source": "Financing cash outflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -4552,6 +4786,15 @@
       ]
     },
     {
+      "key": "historical stock balances are unavailable for {count} products in this date range; dashes mean unavailable, not zero.",
+      "source": "Historical stock balances are unavailable for {count} products in this date range; dashes mean unavailable, not zero.",
+      "namespace": "inventory",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "home",
       "source": "home",
       "namespace": "core",
@@ -4720,6 +4963,15 @@
       ]
     },
     {
+      "key": "input tax receivable (included in assets)",
+      "source": "Input tax receivable (included in assets)",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "inventory",
       "source": "Inventory",
       "namespace": "inventory",
@@ -4743,6 +4995,24 @@
       "namespace": "inventory",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "inventory at cost",
+      "source": "Inventory at cost",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "inventory control account (1200)",
+      "source": "Inventory control account (1200)",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
@@ -4771,6 +5041,15 @@
       ]
     },
     {
+      "key": "inventory per product records",
+      "source": "Inventory per product records",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "inventory quantity returned",
       "source": "Inventory quantity returned",
       "namespace": "inventory",
@@ -4788,11 +5067,56 @@
       ]
     },
     {
+      "key": "inventory valuation difference",
+      "source": "Inventory valuation difference",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "inventory value",
       "source": "inventory value",
       "namespace": "inventory",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "inventory write-offs / stock losses",
+      "source": "Inventory write-offs / stock losses",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "investing activities",
+      "source": "Investing activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "investing cash inflows",
+      "source": "Investing cash inflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "investing cash outflows",
+      "source": "Investing cash outflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -4972,6 +5296,14 @@
       "key": "last updated",
       "source": "last updated",
       "namespace": "core",
+      "origins": [
+        "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "liabilities",
+      "source": "Liabilities",
+      "namespace": "reports",
       "origins": [
         "runtime-dictionary"
       ]
@@ -5258,6 +5590,15 @@
       ]
     },
     {
+      "key": "momo",
+      "source": "MoMo",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "money",
       "source": "Money",
       "namespace": "finance",
@@ -5393,6 +5734,42 @@
       ]
     },
     {
+      "key": "net cash from financing activities",
+      "source": "Net cash from financing activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "net cash from investing activities",
+      "source": "Net cash from investing activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "net cash from operating activities",
+      "source": "Net cash from operating activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "net change in cash and cash equivalents",
+      "source": "Net change in cash and cash equivalents",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "net margin",
       "source": "net margin",
       "namespace": "core",
@@ -5406,6 +5783,15 @@
       "namespace": "finance",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "net sales revenue",
+      "source": "Net sales revenue",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -5441,6 +5827,15 @@
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "no audit events yet.",
+      "source": "No audit events yet.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -5494,11 +5889,38 @@
       ]
     },
     {
+      "key": "no journal entries yet.",
+      "source": "No journal entries yet.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "no movements match the selected direction in this period.",
       "source": "no movements match the selected direction in this period.",
       "namespace": "core",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "no outstanding customer credit balances.",
+      "source": "No outstanding customer credit balances.",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
+      "key": "no posted account balances exist for this reporting date yet.",
+      "source": "No posted account balances exist for this reporting date yet.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -5550,12 +5972,39 @@
       ]
     },
     {
+      "key": "non-current assets",
+      "source": "Non-current assets",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "non-current liabilities",
+      "source": "Non-current liabilities",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "normal balance",
       "source": "Normal balance",
       "namespace": "core",
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "not available for historical date",
+      "source": "Not available for historical date",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -5635,6 +6084,15 @@
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "on credit",
+      "source": "On credit",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -5872,6 +6330,33 @@
       ]
     },
     {
+      "key": "operating activities",
+      "source": "Operating activities",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "operating cash inflows",
+      "source": "Operating cash inflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "operating cash outflows",
+      "source": "Operating cash outflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "operating expense",
       "source": "Operating expense",
       "namespace": "finance",
@@ -6041,12 +6526,48 @@
       ]
     },
     {
+      "key": "outstanding customer account(s)",
+      "source": "outstanding customer account(s)",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "outstanding:",
       "source": "outstanding:",
       "namespace": "core",
       "origins": [
         "runtime-dynamic-surface",
         "source-callsite"
+      ]
+    },
+    {
+      "key": "overdue ·",
+      "source": "OVERDUE ·",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
+      "key": "overdue payables:",
+      "source": "Overdue payables: ",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "overdue receivables:",
+      "source": "Overdue receivables: ",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -6063,6 +6584,15 @@
       "namespace": "core",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "owner and authorized finance managers only.",
+      "source": "Owner and authorized finance managers only.",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -6167,6 +6697,15 @@
       "origins": [
         "document-output-audit",
         "document-output-translation-draft"
+      ]
+    },
+    {
+      "key": "payment due date",
+      "source": "Payment due date",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
       ]
     },
     {
@@ -7117,6 +7656,15 @@
       ]
     },
     {
+      "key": "receipt note (optional)",
+      "source": "Receipt note (optional)",
+      "namespace": "pos",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "receipts",
       "source": "Receipts",
       "namespace": "documents",
@@ -7618,6 +8166,14 @@
       ]
     },
     {
+      "key": "report",
+      "source": "Report",
+      "namespace": "reports",
+      "origins": [
+        "financial-statement-export"
+      ]
+    },
+    {
       "key": "report period",
       "source": "Report period",
       "namespace": "reports",
@@ -7847,6 +8403,15 @@
       "origins": [
         "static-html",
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "review the general ledger before relying on these figures.",
+      "source": "Review the General Ledger before relying on these figures.",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
       ]
     },
     {
@@ -8644,6 +9209,15 @@
       ]
     },
     {
+      "key": "showing latest 1,000 of {count} movements; summary totals include all movements.",
+      "source": "Showing latest 1,000 of {count} movements; summary totals include all movements.",
+      "namespace": "inventory",
+      "origins": [
+        "runtime-dynamic-surface",
+        "source-callsite"
+      ]
+    },
+    {
       "key": "sign in",
       "source": "Sign in",
       "namespace": "auth",
@@ -9034,6 +9608,15 @@
       ]
     },
     {
+      "key": "supplier / expense payments recorded",
+      "source": "Supplier / expense payments recorded",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "supplier / wholesaler",
       "source": "Supplier / wholesaler",
       "namespace": "parties",
@@ -9260,6 +9843,15 @@
       "namespace": "parties",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "tax payable (included in liabilities)",
+      "source": "Tax payable (included in liabilities)",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
@@ -9826,6 +10418,24 @@
       ]
     },
     {
+      "key": "total cash inflows",
+      "source": "Total cash inflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "total cash outflows",
+      "source": "Total cash outflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "total cost of sales",
       "source": "total cost of sales",
       "namespace": "finance",
@@ -9882,6 +10492,24 @@
       ]
     },
     {
+      "key": "total non-current assets",
+      "source": "Total non-current assets",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "total non-current liabilities",
+      "source": "Total non-current liabilities",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "total operating expenses",
       "source": "total operating expenses",
       "namespace": "core",
@@ -9906,11 +10534,38 @@
       ]
     },
     {
+      "key": "total other income",
+      "source": "Total other income",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
       "key": "total revenue",
       "source": "total revenue",
       "namespace": "finance",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "total unclassified assets",
+      "source": "Total unclassified assets",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "total unclassified liabilities",
+      "source": "Total unclassified liabilities",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
@@ -10000,6 +10655,15 @@
       ]
     },
     {
+      "key": "trial balance difference:",
+      "source": "Trial Balance difference:",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
       "key": "type",
       "source": "Type",
       "namespace": "core",
@@ -10030,6 +10694,51 @@
       "namespace": "core",
       "origins": [
         "runtime-dictionary"
+      ]
+    },
+    {
+      "key": "unclassified assets",
+      "source": "Unclassified assets",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
+      ]
+    },
+    {
+      "key": "unclassified cash flows",
+      "source": "Unclassified cash flows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "unclassified cash inflows",
+      "source": "Unclassified cash inflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "unclassified cash outflows",
+      "source": "Unclassified cash outflows",
+      "namespace": "reports",
+      "origins": [
+        "runtime-report-render",
+        "financial-statement-output"
+      ]
+    },
+    {
+      "key": "unclassified liabilities",
+      "source": "Unclassified liabilities",
+      "namespace": "reports",
+      "origins": [
+        "static-html",
+        "runtime-report-render"
       ]
     },
     {
