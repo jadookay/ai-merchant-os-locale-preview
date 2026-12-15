@@ -1,10 +1,13 @@
 /* In-app Android file saving for bills, statements, reports and backups. */
 (function(){
  'use strict';
+ const androidWebView=()=>/Android/i.test(navigator.userAgent||'')&&/\\bwv\\b/i.test(navigator.userAgent||'');
  const native=()=>/Android/i.test(navigator.userAgent||'')&&window.AIBOSXNativeFiles&&typeof window.AIBOSXNativeFiles.saveFile==='function';
+ const unsupportedInAppSave=()=>{if(!androidWebView()||native())return false;if(typeof sheriToast==='function')sheriToast('This installed APK does not expose the in-app file-save service yet. Open the same preview in Chrome to save this export.','warning');return true};
  const mimeFor=name=>{const ext=String(name||'').split('.').pop().toLowerCase();return ({pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',csv:'text/csv',json:'application/json',txt:'text/plain'})[ext]||'application/octet-stream'};
  const original=window.downloadBlob;
  window.downloadBlob=function(blob,filename){
+  if(unsupportedInAppSave())return;
   if(!native())return original.call(this,blob,filename);
   if(!(blob instanceof Blob)||blob.size>18*1024*1024){if(typeof sheriToast==='function')sheriToast('This file is too large to save from the app.','error');return;}
   const reader=new FileReader();
@@ -26,6 +29,7 @@
   const x=window.XLSX;if(!x?.writeFile||!x.write||x.__aibosNativeSave)return;
   const originalWriteFile=x.writeFile;
   x.writeFile=function(book,filename,options){
+   if(unsupportedInAppSave())return;
    if(!native())return originalWriteFile.call(this,book,filename,options);
    const ext=String(filename||'export.xlsx').split('.').pop().toLowerCase(),bookType=ext==='xls'?'xls':'xlsx',data=x.write(book,{...(options||{}),bookType,type:'array'});
    const mime=bookType==='xls'?mimeFor('file.xls'):mimeFor('file.xlsx');
