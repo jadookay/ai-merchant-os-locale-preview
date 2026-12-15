@@ -11943,7 +11943,7 @@ function creditRows(){
 }
 function renderCreditReminders(){
  const host=$('aibosCreditReminderList');if(!host||!state.merchant)return;
- if(!(state.merchant.user_id===session?.user?.id||sheriCan('manage_finance'))){host.innerHTML='Owner and authorized finance managers only.';return;}
+ if(!(state.merchant.user_id===session?.user?.id||sheriCan('manage_finance')||sheriCan('create_sale'))){host.innerHTML='Owner, finance managers and authorized sales staff only.';return;}
  const rows=creditRows(),today=sheriLocalDateKey(new Date());
  host.innerHTML=rows.length?'<div class="sub">'+rows.length+' outstanding customer account(s)</div><div style="overflow-x:auto"><table class="table"><tr><th>Customer</th><th>Phone</th><th>Invoice</th><th>Balance</th><th>Due</th><th>Action</th></tr>'+rows.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.phone||'—')+'</td><td>'+esc(x.invoice)+'</td><td>'+money(x.balance)+'</td><td>'+(x.due&&x.due<today?'OVERDUE · ':'')+esc(x.due||'—')+'</td><td>'+(x.phone?'<a href="tel:'+esc(x.phone)+'">Call</a> ':'')+'<button class="btn small" onclick="aibosCollectCredit(&quot;'+esc(x.id)+'&quot;)">Record payment</button></td></tr>').join('')+'</table></div>':'<div class="sub">No outstanding customer credit balances.</div>';
 }
