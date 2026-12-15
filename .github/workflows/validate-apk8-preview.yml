@@ -1,0 +1,23 @@
+name: Validate APK8 hosted preview
+on:
+  push:
+    branches:
+      - feature/apk8-live-preview-fixes-2026-12-15
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'preview-live/**'
+      - 'locales/**'
+      - 'scripts/validate-apk8-preview.mjs'
+      - '.github/workflows/validate-apk8-preview.yml'
+jobs:
+  static-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate JavaScript, preview scope, receipt, credit and staff workflows
+        run: node scripts/validate-apk8-preview.mjs
