@@ -19,17 +19,17 @@ function localize(){
   rw:{Customer:'Umukiriya',Phone:'Telefoni',Invoice:'Inyemezabuguzi',Balance:'Amafaranga asigaye',Due:'Itariki ntarengwa',Action:'Igikorwa','Record payment':'Andika ubwishyu','No outstanding customer credit balances.':'Nta mafaranga y’ideni ry’abakiriya asigaye.','Call':'Hamagara','OVERDUE ·':'BYARENGEJE ·','Customer credit reminders':'Ibyibutsa imyenda y’abakiriya','Owner, finance managers and authorized sales staff only.':'Byemerewe nyir’ubucuruzi, abashinzwe imari n’abakozi b’igurisha babiherewe uburenganzira gusa.'},
   sw:{Customer:'Mteja',Phone:'Simu',Invoice:'Ankara',Balance:'Salio',Due:'Mwisho',Action:'Hatua','Record payment':'Rekodi malipo','No outstanding customer credit balances.':'Hakuna salio la mkopo wa wateja.','Call':'Piga simu','OVERDUE ·':'IMEPITWA ·','Customer credit reminders':'Vikumbusho vya mikopo ya wateja','Owner, finance managers and authorized sales staff only.':'Ni kwa mmiliki, wasimamizi wa fedha na wafanyakazi wa mauzo walioidhinishwa pekee.'}
  }[lang]||null;
- const d=labels||{Customer:'Customer',Phone:'Phone',Invoice:'Invoice',Balance:'Balance',Due:'Due',Action:'Action','Record payment':'Record payment','No outstanding customer credit balances.':'No outstanding customer credit balances.','Call':'Call','OVERDUE ·':'OVERDUE ·','Customer credit reminders':'Customer credit reminders','Owner and authorized finance managers only.':'Owner and authorized finance managers only.'};
+ const d=labels||{Customer:'Customer',Phone:'Phone',Invoice:'Invoice',Balance:'Balance',Due:'Due',Action:'Action','Record payment':'Record payment','No outstanding customer credit balances.':'No outstanding customer credit balances.','Call':'Call','OVERDUE ·':'OVERDUE ·','Customer credit reminders':'Customer credit reminders','Owner, finance managers and authorized sales staff only.':'Owner, finance managers and authorized sales staff only.'};
  for(const n of host.querySelectorAll('th,button,.sub,a,td')){
   const raw=n.textContent.trim();
-  if(Object.prototype.hasOwnProperty.call(d,raw))n.textContent=d[raw];
+  if(Object.prototype.hasOwnProperty.call(d,raw)){const translated=d[raw];if(translated!==raw)n.textContent=translated;}
   else{
    const count=raw.match(/^(\d+) outstanding customer account\(s\)$/);
    if(count)n.textContent=lang==='fr'?count[1]+' compte(s) client(s) impayé(s)':lang==='rw'?count[1]+' konti z’abakiriya zitarishyurwa':lang==='sw'?count[1]+' akaunti za wateja ambazo hazijalipwa':count[1]+' outstanding customer account(s)';
-   else if(raw.startsWith('OVERDUE ·'))n.textContent=d['OVERDUE ·']+' '+raw.slice('OVERDUE ·'.length).trim();
+   else if(raw.startsWith('OVERDUE ·')){const translated=d['OVERDUE ·']+' '+raw.slice('OVERDUE ·'.length).trim();if(translated!==raw)n.textContent=translated;}
   }
  }
- const heading=host.closest('#aibosCreditReminders')?.querySelector('h2');if(heading)heading.textContent=d['Customer credit reminders'];
+ const heading=host.closest('#aibosCreditReminders')?.querySelector('h2');if(heading&&heading.textContent!==d['Customer credit reminders'])heading.textContent=d['Customer credit reminders'];
 }function observe(){const host=$('aibosCreditReminderList');if(!host)return;if(!host.dataset.creditObserver){host.dataset.creditObserver='1';new MutationObserver(localize).observe(host,{childList:true,subtree:true})}window.addEventListener('aibos:languagechange',localize);$('aibosLanguageSelect')?.addEventListener('change',()=>setTimeout(localize,0));localize()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
 })();
