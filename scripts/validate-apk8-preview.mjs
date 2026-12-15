@@ -35,7 +35,7 @@ assert.ok(!receipt.includes('window.open'),'Receipt must not open a separate pop
 assert.ok(html.includes('setBusinessAddress'),'Merchant address setting missing.');
 assert.ok(html.includes('credit-payment-workflow.js?v=2'),'Credit workflow cache version not bumped.');
 assert.ok(html.includes('staff-responsibility-presets.js?v=2'),'Staff workflow cache version not bumped.');
-for(const token of ['paymentVisible','balanceConfirmed','expectedBalance','await loadAll(true)','sheri_payment_pending_'])assert.ok(credit.includes(token),'Credit confirmation guard missing: '+token);
+for(const token of ['paymentVisible','balanceConfirmed','expectedBalance','await loadAll(true)','pending_customer_receipt:'])assert.ok(credit.includes(token),'Credit confirmation guard missing: '+token);
 for(const role of ['cashier','inventory','accountant','manager','admin'])assert.ok(staff.includes(role+':{'),'Staff preset missing: '+role);
 for(const token of ['manage_payroll','teamPayroll','credit_collection','teamSupplierView','teamCustomerView'])assert.ok(staff.includes(token),'Staff workflow missing: '+token);
 assert.equal(manifest.previewReview?.enabled,true,'Isolated locale draft review must remain enabled.');
