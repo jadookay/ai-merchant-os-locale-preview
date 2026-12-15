@@ -172,7 +172,7 @@
     document.body.style.overflow='hidden';
     const pageHeight=Math.max(90,Math.min(1000,Math.ceil(paper.scrollHeight*25.4/96+6)));
     const style=$('aibosReceiptWorkflowStyles');
-    if(style)style.textContent=style.textContent.replace(/@page\\{size:[^;]+;/,'@page{size:'+width+' '+pageHeight+'mm;');
+    if(style)style.textContent=style.textContent.replace(/@page\{size:[^;]+;/,'@page{size:'+width+' '+pageHeight+'mm;');
     $('aibosReceiptPrint').focus();
   }
   function closeReceipt(){
@@ -188,7 +188,7 @@
       ?t('In the print dialog, choose “Save as PDF” as the destination, then save the file.','Dans la boîte de dialogue d’impression, choisissez « Enregistrer en PDF » comme destination, puis enregistrez le fichier.','Mu idirishya ryo gucapa, hitamo “Bika nka PDF” aho bijya, hanyuma ubike dosiye.','Katika dirisha la kuchapisha, chagua “Hifadhi kama PDF” kisha uhifadhi faili.')
       :t('Choose your available printer in the print dialog.','Choisissez votre imprimante dans la boîte de dialogue d’impression.','Hitamo imashini yo gucapa muri iri dirishya.','Chagua kichapishi chako kwenye dirisha la kuchapisha.');
     const ua=navigator.userAgent||'';
-    if(/Android/i.test(ua)&&/\\bwv\\b/i.test(ua)&&!(window.AIBOSXNativePrint&&typeof window.AIBOSXNativePrint.printReceipt==='function')){
+    if(/Android/i.test(ua)&&/\bwv\b/i.test(ua)&&!(window.AIBOSXNativePrint&&typeof window.AIBOSXNativePrint.printReceipt==='function')){
       const message=t('This installed APK does not include native printing yet. The receipt remains open; open the same preview in Chrome to print or save as PDF.','Cette version de l’application ne prend pas encore en charge l’impression native. Le reçu reste ouvert ; ouvrez le même aperçu dans Chrome pour imprimer ou enregistrer en PDF.','Iyi APK ntirashyiramo uburyo bwo gucapa bwa Android. Inyemezabuguzi iracyafunguye; fungura iyi preview muri Chrome kugira ngo uyicapishe cyangwa uyibike nka PDF.','APK hii bado haina huduma ya uchapishaji wa Android. Risiti imebaki wazi; fungua mwonekano huo huo kwenye Chrome ili kuchapisha au kuhifadhi kama PDF.');
       if(hint)hint.textContent=message;
       if(typeof window.sheriToast==='function')window.sheriToast(message,'warning');
