@@ -30,6 +30,6 @@ function localize(){
   }
  }
  const heading=host.closest('#aibosCreditReminders')?.querySelector('h2');if(heading)heading.textContent=d['Customer credit reminders'];
-}function observe(){const host=$('aibosCreditReminderList');if(!host||host.dataset.creditObserver)return;host.dataset.creditObserver='1';new MutationObserver(localize).observe(host,{childList:true,subtree:true});localize()}
+}function observe(){const host=$('aibosCreditReminderList');if(!host)return;if(!host.dataset.creditObserver){host.dataset.creditObserver='1';new MutationObserver(localize).observe(host,{childList:true,subtree:true})}window.addEventListener('aibos:languagechange',localize);$('aibosLanguageSelect')?.addEventListener('change',()=>setTimeout(localize,0));localize()}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',observe,{once:true});else observe();
 })();
