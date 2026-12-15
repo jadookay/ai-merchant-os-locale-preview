@@ -1,7 +1,7 @@
 /* In-app Android file saving for bills, statements, reports and backups. */
 (function(){
  'use strict';
- const androidWebView=()=>/Android/i.test(navigator.userAgent||'')&&/\\bwv\\b/i.test(navigator.userAgent||'');
+ const androidWebView=()=>/Android/i.test(navigator.userAgent||'')&&/\bwv\b/i.test(navigator.userAgent||'');
  const native=()=>/Android/i.test(navigator.userAgent||'')&&window.AIBOSXNativeFiles&&typeof window.AIBOSXNativeFiles.saveFile==='function';
  const unsupportedInAppSave=()=>{if(!androidWebView()||native())return false;if(typeof sheriToast==='function')sheriToast('This installed APK does not expose the in-app file-save service yet. Open the same preview in Chrome to save this export.','warning');return true};
  const mimeFor=name=>{const ext=String(name||'').split('.').pop().toLowerCase();return ({pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',csv:'text/csv',json:'application/json',txt:'text/plain'})[ext]||'application/octet-stream'};
