@@ -5077,6 +5077,9 @@ async function startShericeriLoop(){
   }
   showSheriHero();
   sheriDiagReset();
+  sheriDiagSet('Browser speech synthesis',window.speechSynthesis?'AVAILABLE':'UNAVAILABLE');
+  sheriDiagSet('Native TTS bridge',window.SHERICERI_VOICE_BRIDGE?.hasTtsBridge?'AVAILABLE':'NOT INSTALLED');
+  sheriDiagSet('Kinyarwanda online TTS',navigator.onLine?'NETWORK AVAILABLE':'OFFLINE — online voice unavailable');
   sheriAwaitingUserTurn=false;
   sheriDiagSet('Turn mode','CONTINUOUS / hands-free');
   sheriDiagSet('Microphone request','starting');
