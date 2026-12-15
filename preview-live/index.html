@@ -5805,8 +5805,8 @@ function sheriEnqueueSpeech(text,turnId=sheriTurnId){
     sheriDiagSet('TTS turn ID',String(turnId));
   }
   if(/^rw/i.test(queuedLang) && !window.SHERICERI_VOICE_BRIDGE?.speak && !navigator.onLine){setSheriStatus('Kinyarwanda offline voice is not installed on this device.');sheriDiagSet('TTS','Kinyarwanda native bridge NOT INSTALLED');return;}
-  if(!window.speechSynthesis&&!window.SHERICERI_VOICE_BRIDGE?.hasTtsBridge){
-    setSheriStatus('(Text-to-speech not supported in this browser — reading only.)');
+  if(!window.speechSynthesis&&!window.SHERICERI_VOICE_BRIDGE?.hasTtsBridge&&!(/^rw/i.test(queuedLang)&&navigator.onLine)){
+    setSheriStatus('(Text-to-speech not supported in this browser — reading only. Voice listening will remain active.)');
     if((sheriSleepAfterTtsTurnId!==0 && sheriSleepAfterTtsTurnId===turnId)){
       sheriSleepAfterTtsTurnId=0;
       sheriResetSpeechState();
