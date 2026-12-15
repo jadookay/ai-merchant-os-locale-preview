@@ -22,18 +22,15 @@ for(const src of new Set(scriptRefs)){
 }
 assert.ok(html.includes('https://hicvgrkltwkqhnioakcg.supabase.co'),'Preview must use isolated Supabase.');
 assert.ok(!html.includes('bhtodxjhgucgwarpaqzy'),'Production Supabase reference found in preview HTML.');
-for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','business-settings-localization.js']){
+for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','business-settings-localization.js','receipt-workflow.js']){
   const code=fs.readFileSync(path.join(root,'preview-live',file),'utf8');
   assert.ok(!code.includes('bhtodxjhgucgwarpaqzy'),'Production project reference found in '+file+'.');
 }
-const receiptStart=html.indexOf('printLastReceipt=function(){');
-const receiptEnd=html.indexOf('printSaleTransaction=function(transactionId){',receiptStart);
-assert.ok(receiptStart>=0&&receiptEnd>receiptStart,'In-app receipt function not found.');
-const receipt=html.slice(receiptStart,receiptEnd);
-for(const token of ['aibosReceiptModal','window.__aibosPrintReceipt','window.__aibosCloseReceipt','window.__aibosReceiptDashboard','r.businessAddress','assets/aibosx-logo.webp','@page{size:'])assert.ok(receipt.includes(token),'Receipt feature missing: '+token);
+const receipt=fs.readFileSync(path.join(root,'preview-live/receipt-workflow.js'),'utf8');
+for(const token of ['aibosReceiptModal','Print receipt','Save as PDF','Back to dashboard','r.businessAddress','assets/aibosx-logo.webp','pageHeight','AIBOSXNativePrint'])assert.ok(receipt.includes(token),'Receipt feature missing: '+token);
 assert.ok(!receipt.includes('window.open'),'Receipt must not open a separate popup.');
+assert.ok(html.includes('receipt-workflow.js?v=2'),'Receipt workflow cache version not bumped.');
 assert.ok(html.includes('setBusinessAddress'),'Merchant address setting missing.');
-assert.ok(receipt.includes('AIBOSXNativePrint'),'Receipt must disclose the missing native print bridge.');
 const documentWorkflow=fs.readFileSync(path.join(root,'preview-live/document-workflow.js'),'utf8');
 assert.ok(documentWorkflow.includes('unsupportedInAppSave')&&documentWorkflow.includes('AIBOSXNativeFiles'),'Android WebView export fallback must be explicit when the native file bridge is missing.');
 assert.ok(html.includes('credit-payment-workflow.js?v=2'),'Credit workflow cache version not bumped.');
