@@ -21,25 +21,25 @@ document.getElementById('aibosLanguageSelect')?.addEventListener('change',update
 const roleAccess={
  cashier:{teamSalesView:true,teamSales:true,teamCustomerView:true},
  inventory:{teamInventory:true},
- accountant:{teamSalesView:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamCustomerView:true,teamSuppliers:true,teamAudit:true},
- manager:{teamSalesView:true,teamSales:true,teamSalesManage:true,teamInventory:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamCustomerView:true,teamCustomers:true,teamSuppliers:true,teamAudit:true,teamManage:true},
- admin:{teamSalesView:true,teamSales:true,teamSalesManage:true,teamInventory:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamPayroll:true,teamCustomerView:true,teamCustomers:true,teamSuppliers:true,teamAudit:true,teamManage:true}
+ accountant:{teamSalesView:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamCustomerView:true,teamSupplierView:true,teamAudit:true},
+ manager:{teamSalesView:true,teamSales:true,teamSalesManage:true,teamInventory:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamCustomerView:true,teamCustomers:true,teamSupplierView:true,teamSuppliers:true,teamAudit:true,teamManage:true},
+ admin:{teamSalesView:true,teamSales:true,teamSalesManage:true,teamInventory:true,teamInventoryCosts:true,teamExpenses:true,teamReports:true,teamFinance:true,teamPayroll:true,teamCustomerView:true,teamCustomers:true,teamSupplierView:true,teamSuppliers:true,teamAudit:true,teamManage:true}
 };
 function applyCreateRolePreset(role){
  const preset=roleAccess[role];if(!preset)return;
- const ids=['teamSalesView','teamSales','teamSalesManage','teamInventory','teamInventoryCosts','teamExpenses','teamReports','teamFinance','teamPayroll','teamCustomerView','teamCustomers','teamSuppliers','teamAudit','teamManage'];
+ const ids=['teamSalesView','teamSales','teamSalesManage','teamInventory','teamInventoryCosts','teamExpenses','teamReports','teamFinance','teamPayroll','teamCustomerView','teamCustomers','teamSupplierView','teamSuppliers','teamAudit','teamManage'];
  for(const id of ids){const el=document.getElementById(id);if(el)el.checked=preset[id]===true;}
 }
 function applyEditRolePreset(role){
  const preset=roleAccess[role];if(!preset)return;
- const permissionMap={teamSalesView:'view_sales',teamSales:'create_sale',teamSalesManage:'manage_sales',teamInventory:'manage_inventory',teamInventoryCosts:'view_inventory_costs',teamExpenses:'manage_expenses',teamReports:'view_financial_reports',teamFinance:'manage_finance',teamPayroll:'manage_payroll',teamCustomerView:'view_customers',teamCustomers:'manage_customers',teamSuppliers:'manage_suppliers',teamAudit:'view_audit_log',teamManage:'manage_team'};
+ const permissionMap={teamSalesView:'view_sales',teamSales:'create_sale',teamSalesManage:'manage_sales',teamInventory:'manage_inventory',teamInventoryCosts:'view_inventory_costs',teamExpenses:'manage_expenses',teamReports:'view_financial_reports',teamFinance:'manage_finance',teamPayroll:'manage_payroll',teamCustomerView:'view_customers',teamCustomers:'manage_customers',teamSupplierView:'view_suppliers',teamSuppliers:'manage_suppliers',teamAudit:'view_audit_log',teamManage:'manage_team'};
  const all=document.querySelectorAll('.team-edit-permission');
  for(const [id,key] of Object.entries(permissionMap)){const el=[...all].find(x=>x.value===key);if(el)el.checked=preset[id]===true;}
  const salesView=[...all].find(x=>x.value==='view_sales');if(salesView)salesView.checked=preset.teamSalesView===true||preset.teamSales===true;
  const inventoryView=[...all].find(x=>x.value==='view_inventory');if(inventoryView)inventoryView.checked=preset.teamInventory===true;
  const expenseView=[...all].find(x=>x.value==='view_expenses');if(expenseView)expenseView.checked=preset.teamExpenses===true;
  const customerView=[...all].find(x=>x.value==='view_customers');if(customerView)customerView.checked=preset.teamCustomerView===true||preset.teamCustomers===true;
- const supplierView=[...all].find(x=>x.value==='view_suppliers');if(supplierView)supplierView.checked=preset.teamSuppliers===true;
+ const supplierView=[...all].find(x=>x.value==='view_suppliers');if(supplierView)supplierView.checked=preset.teamSupplierView===true||preset.teamSuppliers===true;
 }
 function bindRolePresets(){
  const create=document.getElementById('teamRole');
