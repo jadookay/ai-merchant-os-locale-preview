@@ -28,7 +28,6 @@
  }
  function patchXlsx(){
   const x=window.XLSX;if(!x?.writeFile||!x.write||x.__aibosNativeSave)return;
-  const originalWriteFile=x.writeFile;
   x.writeFile=function(book,filename,options){
    const ext=String(filename||'export.xlsx').split('.').pop().toLowerCase(),bookType=ext==='xls'?'xls':'xlsx',data=x.write(book,{...(options||{}),bookType,type:'array'});
    const mime=bookType==='xls'?mimeFor('file.xls'):mimeFor('file.xlsx');
