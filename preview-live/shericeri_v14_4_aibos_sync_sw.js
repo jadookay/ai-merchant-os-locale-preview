@@ -123,7 +123,7 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(url.origin===location.origin){
-    const cacheable=/\\.(?:js|css|webp|png|jpe?g|svg|woff2?)$/i.test(url.pathname);
+    const cacheable=/\.(?:js|css|webp|png|jpe?g|svg|woff2?)$/i.test(url.pathname);
     if(cacheable){
       const cachePromise=caches.open(CACHE_NAME);
       const updatePromise=fetch(request,{cache:'no-store'}).then(async response=>{
