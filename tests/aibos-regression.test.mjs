@@ -1015,7 +1015,8 @@ test("Android preview wrapper is isolated from production app identity and backe
   assert.ok(manifest.includes('android:icon="@drawable/aibosx_logo"'));
   assert.ok(manifest.includes('android:roundIcon="@drawable/aibosx_logo"'));
   assert.ok(activity.includes("onRenderProcessGone"));
-  assert.ok(activity.includes("Always bootstrap the known app entry point on a fresh Activity/process."));
+  assert.ok(activity.includes("DOM_ENTRY_SURFACE_VISIBLE="));
+  assert.ok(activity.includes("Open sign-in in browser"));
   assert.ok(activity.includes("https://jadookay.github.io/ai-merchant-os-locale-preview/preview-live/"));
   assert.ok(!activity.includes("https://jadookay.github.io/ai-merchant-os/"));
 });
