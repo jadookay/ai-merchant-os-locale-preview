@@ -23,7 +23,7 @@ test('navigation returns the cached app shell before waiting for background refr
 
 test('same-origin app scripts and styles use cache-first stale-while-revalidate',()=>{
   assert.match(sw,/const cacheable=\/\\\./);
-  assert.match(sw,/return cached\|\|await updatePromise\|\|await cache\.match\(APP\)/);
+  assert.match(sw,/return cached\|\|await updatePromise\|\|new Response\('',\{status:504\}\)/);
   assert.match(sw,/if\(url\.origin===location\.origin\)/);
 });
 
