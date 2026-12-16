@@ -182,6 +182,26 @@ try{
   assert.ok(hydration.connectivity.includes('Online'),'hydrated workspace should report online after successful fixture refresh');
   console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
 
+  // Low-end Android-style viewport and CPU-throttled navigation regression.
+  await page.setViewportSize({width:360,height:800});
+  const mobileSession=await context.newCDPSession(page);
+  await mobileSession.send('Emulation.setCPUThrottlingRate',{rate:4});
+  const mobileNavigation=await page.evaluate(()=>{
+    const original=window.render;let fullRenders=0;
+    window.render=()=>{fullRenders++;return original()};
+    sheriWorkspaceRendered=true;
+    const views=['inventory','sales','expenses','dashboard','inventory','dashboard'];
+    for(const view of views)show(view);
+    const active=views.filter(v=>document.getElementById(v)?.classList.contains('active')).at(-1)||null;
+    window.render=original;
+    return {fullRenders,active,width:innerWidth,height:innerHeight};
+  });
+  await mobileSession.detach();
+  assert.equal(mobileNavigation.width,360);
+  assert.equal(mobileNavigation.fullRenders,0,'mobile navigation under CPU throttling must not rebuild the workspace');
+  assert.equal(mobileNavigation.active,'dashboard');
+  console.log('PASS: mobile-size, 4x CPU-throttled navigation remains responsive without full workspace rerenders');
+
   // Queue a sale while offline. The app's actual IndexedDB/outbox functions are used.
   const key=await page.evaluate(async()=>{
     localStorage.setItem('__aibos_test_online','false');
