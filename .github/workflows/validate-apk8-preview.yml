@@ -11,6 +11,7 @@ on:
       - 'locales/**'
       - 'scripts/validate-apk8-preview.mjs'
       - 'tests/browser/**'
+      - 'tests/apk8-document-viewer.test.mjs'
       - '.github/workflows/validate-apk8-preview.yml'
 jobs:
   static-validation:
@@ -22,6 +23,8 @@ jobs:
           node-version: 20
       - name: Validate JavaScript, preview scope, receipt, credit and staff workflows
         run: node scripts/validate-apk8-preview.mjs
+      - name: Run document viewer, save, receipt and sign-out regression tests
+        run: node --test tests/apk8-document-viewer.test.mjs
       - name: Install browser-test dependencies
         run: |
           npm install --prefix tests/browser --no-audit --no-fund
