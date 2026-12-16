@@ -36,7 +36,8 @@ const receipt=fs.readFileSync(path.join(root,'preview-live/receipt-workflow.js')
 for(const token of ['aibosReceiptModal','Print receipt','Save as PDF','Back to dashboard','r.businessAddress','assets/aibosx-logo.webp','pageHeight','AIBOSXNativePrint'])assert.ok(receipt.includes(token),'Receipt feature missing: '+token);
 assert.ok(!receipt.includes('window.open'),'Receipt must not open a separate popup.');
 assert.ok(!html.includes('window.open('),'Hosted APK8 application must not open receipt/export popups.');
-assert.ok(html.includes('document-viewer-workflow.js?v=1'),'In-app document viewer must be loaded by the hosted app.');
+assert.ok(html.includes('document-workflow.js?v=3'),'Native document save adapter cache version must be refreshed.');
+assert.ok(html.includes('document-viewer-workflow.js?v=2'),'In-app document viewer must be loaded by the hosted app.');
 const documentViewer=fs.readFileSync(path.join(root,'preview-live/document-viewer-workflow.js'),'utf8');
 for(const token of ['aibosDocumentViewer','data-document-action="print"','data-document-action="save"','data-document-action="cancel"','data-document-action="close"','ensurePdfJs','XLSX.read'])assert.ok(documentViewer.includes(token),'Document viewer feature missing: '+token);
 assert.ok(html.includes('receipt-workflow.js?v=2'),'Receipt workflow cache version not bumped.');
