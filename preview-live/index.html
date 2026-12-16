@@ -2645,10 +2645,14 @@ async function sheriRunAuthBootstrap(sess){
 }
 function showSignIn(){sheriAuthBootstrapDoneUserId=null;const a=document.getElementById('authScreen'),p=document.getElementById('appRoot'),o=document.getElementById('onboardingScreen');if(o)o.style.display='none';if(p)p.style.display='none';if(a)a.style.display='flex';if(typeof switchAuthMode==='function')switchAuthMode('signin');const e=document.getElementById('authEmail');if(e)e.focus()}
 async function signOut(){
+  const authClient=sb;
   sheriStopMerchantRealtime();
-  try{if(sb)await sb.auth.signOut({scope:'local'});}catch(e){console.warn('[Shericeri sign out]',e);}
+  // Move to the signed-out UI synchronously; local token cleanup must not
+  // hold the interface behind a network/auth promise.
   session=null;
   showSignIn();
+  try{if(authClient)await authClient.auth.signOut({scope:'local'});}
+  catch(e){console.warn('[Shericeri sign out] local cleanup',e);}
 }
 
 // ── Data loading ─────────────────────────────────────────────────────────
@@ -3067,16 +3071,11 @@ function renderSaleCart(){
   host.innerHTML='<div style="overflow-x:auto"><table class="table" style="min-width:520px"><tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Total</th><th></th></tr>'+saleCart.map((x,i)=>{const p=product(x.productId);return '<tr><td>'+esc(p?.name||'Unavailable product')+'</td><td>'+x.qty+'</td><td>'+money(x.price)+'</td><td>'+money(x.qty*x.price)+'</td><td><button class="btn small danger" onclick="removeSaleCartItem('+i+')">Remove</button></td></tr>'}).join('')+'</table></div><div class="row"><b>Cart total</b><b>'+money(total)+'</b></div>';
 }
 function printLastReceipt(){
-  const r=window.__lastReceipt;
-  if(!r?.items?.length){sheriToast(sheriDocumentText('No completed receipt is available yet.','Aucun reçu finalisé n’est disponible.','Nta nyemezabuguzi yuzuye iraboneka.','Hakuna risiti ya mauzo iliyokamilika.'),'warning');return;}
-  const w=window.open('','_blank','width=420,height=680');
-  if(!w){sheriToast(sheriDocumentText('Allow pop-ups to print the receipt.','Autorisez les fenêtres contextuelles pour imprimer le reçu.','Emera pop-up kugira ngo ucapishe inyemezabuguzi.','Ruhusu madirisha ibukizi ili kuchapisha risiti.'),'warning');return;}
-  const locale=sheriDocumentLocale();
-  const rows=r.items.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+x.qty+'</td><td>'+sheriDocumentMoney(x.price)+'</td><td>'+sheriDocumentMoney(x.qty*x.price)+'</td></tr>').join('');
-  const label=(en,fr,rw,sw)=>esc(sheriDocumentPdfText(sheriDocumentText(en,fr,rw,sw)));
-  w.onload=()=>w.print();
-  w.document.write('<!doctype html><html lang="'+esc(locale)+'"><head><meta charset="utf-8"><title>'+label('Receipt','Reçu','Inyemezabuguzi','Risiti')+' '+esc(r.invoice)+'</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:14px Arial;padding:18px;color:#111}h2,p{text-align:center;margin:5px}table{width:100%;border-collapse:collapse;margin-top:18px}td,th{padding:7px 3px;border-bottom:1px solid #ddd;text-align:left;font-size:12px}.total{text-align:right;font-weight:bold;margin-top:16px}</style></head><body><h2>'+esc(r.business)+'</h2><p>'+label('Sales receipt','Reçu de vente','Inyemezabuguzi y’igurisha','Risiti ya mauzo')+'</p><p>'+esc(r.invoice)+'</p><p>'+esc(sheriDocumentReceiptDateTime(r.createdAt))+'</p><table><tr><th>'+label('Product','Produit','Igicuruzwa','Bidhaa')+'</th><th>'+label('Qty','Qté','Umubare','Idadi')+'</th><th>'+label('Price','Prix','Igiciro','Bei')+'</th><th>'+label('Total','Total','Igiteranyo','Jumla')+'</th></tr>'+rows+'</table><div class="total">'+label('Total','Total','Igiteranyo','Jumla')+': '+sheriDocumentMoney(r.total)+'</div><p style="margin-top:24px">'+label('Thank you for your business','Merci pour votre confiance','Murakoze gukorana natwe','Asante kwa kufanya biashara nasi')+'</p></body></html>');
-  w.document.close();
+  // The receipt-workflow.js module replaces this fallback with its in-app
+  // receipt viewer. Never open a separate window from the legacy path.
+  const modal=document.getElementById('aibosReceiptModal');
+  if(modal){modal.classList.add('open');document.body.style.overflow='hidden';return;}
+  sheriToast(sheriDocumentText('Receipt preview is still loading. Please try again.','L’aperçu du reçu est en cours de chargement. Réessayez.','Inyemezabuguzi iracyafunguka. Ongera ugerageze.','Onyesho la risiti bado linapakia. Tafadhali jaribu tena.'),'warning');
 }
 
 async function recordSale(){
@@ -12055,6 +12054,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <script src="staff-responsibility-presets.js?v=2"></script>
 <script src="performance-fastpath.js?v=1"></script>
 <script src="document-workflow.js?v=2"></script>
+<script src="document-viewer-workflow.js?v=1"></script>
 <script src="business-settings-localization.js?v=1"></script>
 <style id="aibos-inventory-table-fit-v1">
 /* Give product names and headings room; on narrow screens scroll the table,
