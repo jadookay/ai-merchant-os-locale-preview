@@ -90,7 +90,7 @@
     const frame=document.createElement('iframe');
     frame.id='aibosDocumentFrame';
     frame.title='Document preview';
-    frame.setAttribute('sandbox','allow-same-origin');
+    frame.setAttribute('sandbox','allow-same-origin allow-modals');
     frame.srcdoc=preview;
     document.getElementById('aibosDocumentPreview').replaceChildren(frame);
     active.frame=frame;
@@ -112,7 +112,8 @@
         if(typeof window.ensurePdfJs!=='function')throw new Error('PDF preview service unavailable');
         const pdfjs=await window.ensurePdfJs();
         const pdf=await pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
-        for(let pageNumber=1;pageNumber<=pdf.numPages;pageNumber++){
+        const pageCount=Math.min(pdf.numPages,30),pending=[];
+        for(let pageNumber=1;pageNumber<=pageCount;pageNumber++){
           const page=await pdf.getPage(pageNumber);
           const base=page.getViewport({scale:1});
           const scale=Math.min(1.35,Math.max(.65,Math.min(860/base.width,1.35)));
@@ -123,8 +124,31 @@
           wrap.appendChild(canvas);
           const label=document.createElement('div');label.className='page-label';label.textContent='Page '+pageNumber+' of '+pdf.numPages;
           wrap.appendChild(label);pages.appendChild(wrap);
-          await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+          pending.push({page,canvas,viewport,rendering:false,rendered:false});
         }
+        const renderOne=async item=>{
+          if(item.rendered||item.rendering)return;
+          item.rendering=true;
+          try{await item.page.render({canvasContext:item.canvas.getContext('2d'),viewport:item.viewport}).promise;item.rendered=true;}
+          catch(error){console.warn('[AIBOS PDF page render]',error);}
+          finally{item.rendering=false;}
+        };
+        // Render the first page immediately. Later pages render only as the
+        // user scrolls near them, avoiding a large synchronous render burst.
+        if(pending[0])await renderOne(pending[0]);
+        if('IntersectionObserver' in window){
+          const observer=new IntersectionObserver(entries=>{
+            entries.forEach(entry=>{
+              if(!entry.isIntersecting)return;
+              const item=pending.find(x=>x.canvas===entry.target);
+              if(item){observer.unobserve(entry.target);renderOne(item);}
+            });
+          },{root:host,rootMargin:'650px 0px'});
+          pending.slice(1).forEach(item=>observer.observe(item.canvas));
+        }else{
+          pending.slice(1).forEach((item,index)=>setTimeout(()=>renderOne(item),index*80));
+        }
+        if(pdf.numPages>pageCount)setHint('Previewing the first '+pageCount+' of '+pdf.numPages+' pages. Save the original for the complete document.');
       }catch(error){
         console.warn('[AIBOS document preview] PDF.js preview failed',error);
         const frame=document.createElement('iframe');frame.id='aibosDocumentFrame';frame.title='PDF document preview';frame.src=active.url;
