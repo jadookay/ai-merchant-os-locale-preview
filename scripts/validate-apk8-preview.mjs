@@ -5,6 +5,8 @@ const root=process.cwd();
 const html=fs.readFileSync(path.join(root,'preview-live/index.html'),'utf8');
 const credit=fs.readFileSync(path.join(root,'preview-live/credit-payment-workflow.js'),'utf8');
 const staff=fs.readFileSync(path.join(root,'preview-live/staff-responsibility-presets.js'),'utf8');
+const shellWorker=fs.readFileSync(path.join(root,'preview-live/shericeri_v14_4_aibos_sync_sw.js'),'utf8');
+new Function(shellWorker);
 const manifest=JSON.parse(fs.readFileSync(path.join(root,'locales/manifest.v14.5.0-rc.6.json'),'utf8'));
 const inline=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 let parsedInline=0;
@@ -28,7 +30,7 @@ assert.ok(html.includes('async function loadAll(silent=false,authorizationAlread
 assert.ok(html.includes('if(!authorizationAlreadyVerified&&navigator.onLine&&!(await sheriVerifyActiveStaffMembership(mId)))return;'),'Later refreshes must retain independent authorization checks.');
 assert.ok(html.includes('if(!sheriWorkspaceRendered&&!sheriDeferBackgroundRender())render();'),'Navigation must not trigger a full workspace render after hydration.');
 
-for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','document-viewer-workflow.js','business-settings-localization.js','receipt-workflow.js']){
+for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','document-viewer-workflow.js','shericeri_v14_4_aibos_sync_sw.js','business-settings-localization.js','receipt-workflow.js']){
   const code=fs.readFileSync(path.join(root,'preview-live',file),'utf8');
   assert.ok(!code.includes('bhtodxjhgucgwarpaqzy'),'Production project reference found in '+file+'.');
 }
@@ -37,6 +39,7 @@ for(const token of ['aibosReceiptModal','Print receipt','Save as PDF','Back to d
 assert.ok(!receipt.includes('window.open'),'Receipt must not open a separate popup.');
 assert.ok(!html.includes('window.open('),'Hosted APK8 application must not open receipt/export popups.');
 assert.ok(html.includes('document-workflow.js?v=3'),'Native document save adapter cache version must be refreshed.');
+assert.ok(shellWorker.includes('return cached;')&&shellWorker.includes('event.waitUntil(updatePromise.then(()=>{}))'),'App shell must render cached HTML immediately while refreshing in the background.');
 assert.ok(html.includes('document-viewer-workflow.js?v=2'),'In-app document viewer must be loaded by the hosted app.');
 const documentViewer=fs.readFileSync(path.join(root,'preview-live/document-viewer-workflow.js'),'utf8');
 for(const token of ['aibosDocumentViewer','data-document-action="print"','data-document-action="save"','data-document-action="cancel"','data-document-action="close"','ensurePdfJs','XLSX.read'])assert.ok(documentViewer.includes(token),'Document viewer feature missing: '+token);
