@@ -3,21 +3,36 @@ on:
   push:
     branches:
       - feature/apk8-live-preview-fixes-2026-12-15
+      - feature/apk8-mainline-fast-docs-2026-12-16
   pull_request:
     branches:
       - main
     paths:
       - 'preview-live/**'
-      - 'locales/**'
-      - 'scripts/validate-apk8-preview.mjs'
+      - 'scripts/validate-apk8-hosted-update.mjs'
+      - 'tests/apk8-document-viewer.test.mjs'
+      - 'tests/apk8-shell-cache.test.mjs'
+      - 'tests/browser/apk8-cached-shell-document-viewer.mjs'
       - '.github/workflows/validate-apk8-preview.yml'
 jobs:
   static-validation:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate JavaScript, preview scope, receipt, credit and staff workflows
-        run: node scripts/validate-apk8-preview.mjs
+      - name: Validate hosted APK8 app, native workflow adapters and isolated preview scope
+        run: node scripts/validate-apk8-hosted-update.mjs
+      - name: Run document viewer, receipt, sign-out and cache regression tests
+        run: node --test tests/apk8-document-viewer.test.mjs tests/apk8-shell-cache.test.mjs
+      - name: Install browser-test dependencies
+        run: |
+          npm install --prefix tests/browser --no-audit --no-fund
+          npx --prefix tests/browser playwright install --with-deps chromium
+      - name: Run cached app-shell and in-app document browser simulation
+        run: node tests/browser/apk8-cached-shell-document-viewer.mjs
+      - name: Run offline-first browser recovery simulation
+        run: node tests/browser/offline-outbox-restart-recovery.mjs
+      - name: Run localization offline failure-injection simulation
+        run: node tests/browser/localization-offline-failure-injection.mjs
