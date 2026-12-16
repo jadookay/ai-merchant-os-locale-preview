@@ -28,13 +28,17 @@ assert.ok(html.includes('async function loadAll(silent=false,authorizationAlread
 assert.ok(html.includes('if(!authorizationAlreadyVerified&&navigator.onLine&&!(await sheriVerifyActiveStaffMembership(mId)))return;'),'Later refreshes must retain independent authorization checks.');
 assert.ok(html.includes('if(!sheriWorkspaceRendered&&!sheriDeferBackgroundRender())render();'),'Navigation must not trigger a full workspace render after hydration.');
 
-for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','business-settings-localization.js','receipt-workflow.js']){
+for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','document-viewer-workflow.js','business-settings-localization.js','receipt-workflow.js']){
   const code=fs.readFileSync(path.join(root,'preview-live',file),'utf8');
   assert.ok(!code.includes('bhtodxjhgucgwarpaqzy'),'Production project reference found in '+file+'.');
 }
 const receipt=fs.readFileSync(path.join(root,'preview-live/receipt-workflow.js'),'utf8');
 for(const token of ['aibosReceiptModal','Print receipt','Save as PDF','Back to dashboard','r.businessAddress','assets/aibosx-logo.webp','pageHeight','AIBOSXNativePrint'])assert.ok(receipt.includes(token),'Receipt feature missing: '+token);
 assert.ok(!receipt.includes('window.open'),'Receipt must not open a separate popup.');
+assert.ok(!html.includes('window.open('),'Hosted APK8 application must not open receipt/export popups.');
+assert.ok(html.includes('document-viewer-workflow.js?v=1'),'In-app document viewer must be loaded by the hosted app.');
+const documentViewer=fs.readFileSync(path.join(root,'preview-live/document-viewer-workflow.js'),'utf8');
+for(const token of ['aibosDocumentViewer','data-document-action="print"','data-document-action="save"','data-document-action="cancel"','data-document-action="close"','ensurePdfJs','XLSX.read'])assert.ok(documentViewer.includes(token),'Document viewer feature missing: '+token);
 assert.ok(html.includes('receipt-workflow.js?v=2'),'Receipt workflow cache version not bumped.');
 assert.ok(html.includes('setBusinessAddress'),'Merchant address setting missing.');
 const documentWorkflow=fs.readFileSync(path.join(root,'preview-live/document-workflow.js'),'utf8');
