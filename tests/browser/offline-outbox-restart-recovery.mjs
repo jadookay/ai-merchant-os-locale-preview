@@ -130,7 +130,8 @@ try{
     const originalFrom=sb.from.bind(sb),originalRpc=sb.rpc.bind(sb);
     const originalRender=window.render,originalLoadAll=window.loadAll;
     const originalSubs=window.sheriSubscribeMerchantRealtime,originalKick=window.sherriSyncKick;
-    let renderCount=0,loadArgs=null,deviceChecks=0;
+    const originalHeartbeat=window.sheriServerHeartbeat,originalSync=window.sheriSyncOutbox,originalAdvisor=window.checkAdvisor;
+    let renderCount=0,loadArgs=null,deviceChecks=0;const syncArgs=[];
     sb.from=(table)=>{
       const chain={};
       for(const method of ['select','eq','neq','in','order','limit','range','insert','update','upsert','delete','match','is','filter','gte','lte'])chain[method]=()=>chain;
@@ -150,6 +151,9 @@ try{
     window.loadAll=async(...args)=>{loadArgs=args;const p=originalLoadAll(...args);window.__SAUTIX_HYDRATION_PROMISE=p;return p};
     window.sheriSubscribeMerchantRealtime=()=>{};
     window.sherriSyncKick=()=>{};
+    window.sheriServerHeartbeat=()=>{};
+    window.sheriSyncOutbox=(...args)=>{syncArgs.push(args)};
+    window.checkAdvisor=()=>{};
     await sheriPut('merchants',merchantId,{user_id:userId,record:merchant});
     sheriWorkspaceRendered=false;sheriAuthBootstrapDoneUserId=null;
     await onAuthed({access_token:'isolated-hydration-fixture',user:{id:userId}});
@@ -158,12 +162,13 @@ try{
       merchant:state.merchant?.name||null,
       products:state.products.length,sales:state.sales.length,expenses:state.expenses.length,suppliers:state.suppliers.length,
       journalEntries:state.journalEntries.length,journalLines:state.journalLines.length,
-      renderCount,loadArgs,deviceChecks,
+      renderCount,loadArgs,deviceChecks,syncArgs,
       dashboardText:document.getElementById('metrics')?.textContent||'',
       connectivity:document.getElementById('sheriConnectivityLabel')?.textContent||''
     };
     sb.from=originalFrom;sb.rpc=originalRpc;window.render=originalRender;window.loadAll=originalLoadAll;
     window.sheriSubscribeMerchantRealtime=originalSubs;window.sherriSyncKick=originalKick;
+    window.sheriServerHeartbeat=originalHeartbeat;window.sheriSyncOutbox=originalSync;window.checkAdvisor=originalAdvisor;
     session=null;state.merchant=null;sheriWorkspaceRendered=false;sheriAuthBootstrapDoneUserId=null;
     return result;
   });
@@ -172,6 +177,7 @@ try{
   assert.deepEqual([hydration.journalEntries,hydration.journalLines],[71,148]);
   assert.deepEqual(hydration.loadArgs,[true,true]);
   assert.equal(hydration.deviceChecks,1);
+  assert.deepEqual(hydration.syncArgs,[[true]],'immediate post-login sync must reuse the verified device authorization');
   assert.ok(hydration.dashboardText.includes('Total revenue'),'dashboard metrics must render after server hydration');
   assert.ok(hydration.connectivity.includes('Online'),'hydrated workspace should report online after successful fixture refresh');
   console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
