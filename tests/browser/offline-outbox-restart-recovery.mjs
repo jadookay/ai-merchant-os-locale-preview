@@ -172,7 +172,7 @@ try{
   assert.deepEqual([hydration.journalEntries,hydration.journalLines],[71,148]);
   assert.deepEqual(hydration.loadArgs,[true,true]);
   assert.equal(hydration.deviceChecks,1);
-  assert.ok(hydration.dashboardText.includes('Revenue'),'dashboard metrics must render after server hydration');
+  assert.ok(hydration.dashboardText.includes('Total revenue'),'dashboard metrics must render after server hydration');
   assert.ok(hydration.connectivity.includes('Online'),'hydrated workspace should report online after successful fixture refresh');
   console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
 
