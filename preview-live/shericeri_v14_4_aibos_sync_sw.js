@@ -51,7 +51,7 @@ self.addEventListener('install',event=>{
         // Pre-cache every same-origin script referenced by the app shell. These
         // are required to show sign-in and the offline workspace on the next launch.
         const shellHtml=await patched.clone().text();
-        const scriptRefs=[...shellHtml.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+\\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map(match=>match[1]);
+        const scriptRefs=[...shellHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.js(?:\?[^"']*)?)["'][^>]*>/gi)].map(match=>match[1]);
         for(const ref of new Set(scriptRefs)){
           const assetUrl=new URL(ref,self.location.href);
           if(assetUrl.origin!==self.location.origin)continue;
