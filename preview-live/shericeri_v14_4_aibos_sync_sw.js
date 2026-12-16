@@ -152,6 +152,6 @@ self.addEventListener('fetch',event=>{
     event.respondWith(fetch(request,{cache:'no-store'}).then(response=>{
       if(response&&response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy)).catch(()=>{});}
       return response;
-    }).catch(()=>caches.match(request));
+    }).catch(()=>caches.match(request)));
   }
 });
