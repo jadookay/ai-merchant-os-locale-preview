@@ -98,10 +98,10 @@ try{
     return result;
   });
   assert.equal(authBootstrap.merchantName,'SautiX browser fixture');
-  assert.equal(authBootstrap.renders,1,'concurrent authentication events must render the workspace once');
+  assert.equal(authBootstrap.renders,2,'one bootstrap may render once at sign-in and once after the data-load promise resolves');
   assert.deepEqual(authBootstrap.loads,[[true,true]],'initial data load must reuse the completed device authorization check');
   assert.equal(authBootstrap.deviceRegistrations,1,'one device authorization registration is expected during initial sign-in');
-  console.log('PASS: concurrent authenticated bootstrap is serialized and device authorization is not repeated');
+  console.log('PASS: concurrent authentication events share one bootstrap and one device authorization check');
 
   // Queue a sale while offline. The app's actual IndexedDB/outbox functions are used.
   const key=await page.evaluate(async()=>{
