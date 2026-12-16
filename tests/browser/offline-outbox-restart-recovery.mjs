@@ -182,41 +182,41 @@ try{
   assert.ok(hydration.connectivity.includes('Online'),'hydrated workspace should report online after successful fixture refresh');
   console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
 
-  // Receipt must remain inside the app and wait for an explicit user choice.
-  const receiptFlow=await page.evaluate(async()=>{
-    window.__lastReceipt={business:'SautiX receipt fixture',invoice:'INV-SAUTIX-TEST',createdAt:'2026-12-16T05:00:00Z',
-      total:700,method:'Cash',paperWidth:'58mm',cashier:'Test cashier',items:[{name:'Rice',qty:1,price:700}]};
-    const originalOpen=window.open;let popupCalls=0,printCalls=0;
+  // The dedicated receipt module must keep the user in-app and wait for a print/PDF choice.
+  const receiptFlow=await page.evaluate(()=>{
+    window.__lastReceipt={business:'SautiX receipt fixture',businessAddress:'Kigali, Rwanda',invoice:'INV-SAUTIX-TEST',
+      createdAt:'2026-12-16T05:00:00Z',total:700,method:'Cash',paperWidth:'58mm',cashier:'Test cashier',
+      items:[{name:'Rice',qty:1,price:700}]};
+    const originalOpen=window.open,originalPrint=window.print;
+    let popupCalls=0,printCalls=0;
     window.open=()=>{popupCalls++;return null};
+    window.print=()=>{printCalls++};
     printLastReceipt();
-    const overlay=document.getElementById('aibosReceiptOverlay');
-    const frame=overlay?.querySelector('iframe');
-    const initial={visible:!!overlay,preview:frame?.srcdoc?.includes('SautiX receipt fixture')||false,
-      printLabel:overlay?.querySelector('[data-receipt-print]')?.textContent||'',
-      saveLabel:overlay?.querySelector('[data-receipt-save]')?.textContent||'',
-      dashboardLabel:overlay?.querySelector('[data-receipt-dashboard]')?.textContent||''};
-    if(frame?.contentWindow)frame.contentWindow.print=()=>{printCalls++};
-    overlay?.querySelector('[data-receipt-print]')?.click();
-    const savedAction=overlay?.querySelector('[data-receipt-save]')?.onclick;
-    if(savedAction)await savedAction();
-    const saved=await sheriGet('meta','receipt:INV-SAUTIX-TEST');
-    overlay?.querySelector('[data-receipt-close]')?.click();
-    const closed=!document.getElementById('aibosReceiptOverlay');
+    const modal=document.getElementById('aibosReceiptModal');
+    const paper=document.getElementById('aibosReceiptPaper');
+    const initial={visible:!!modal?.classList.contains('open'),preview:paper?.textContent?.includes('SautiX receipt fixture')||false,
+      print:!!document.getElementById('aibosReceiptPrint'),pdf:!!document.getElementById('aibosReceiptSave'),
+      cancel:!!document.getElementById('aibosReceiptCancel'),dashboard:!!document.getElementById('aibosReceiptDashboard')};
+    document.getElementById('aibosReceiptPrint')?.click();
+    document.getElementById('aibosReceiptSave')?.click();
+    const callsAfterChoices=printCalls;
+    document.getElementById('aibosReceiptCancel')?.click();
+    const cancelled=!modal?.classList.contains('open')&&document.body.style.overflow!=='hidden';
     printLastReceipt();
-    document.querySelector('#aibosReceiptOverlay [data-receipt-dashboard]')?.click();
-    const returned=!document.getElementById('aibosReceiptOverlay')&&document.getElementById('dashboard')?.classList.contains('active');
-    window.open=originalOpen;
-    return {...initial,popupCalls,printCalls,saved:!!saved?.receipt,closed,returned};
+    document.getElementById('aibosReceiptDashboard')?.click();
+    const returned=!document.getElementById('aibosReceiptModal')?.classList.contains('open')&&document.getElementById('dashboard')?.classList.contains('active');
+    window.open=originalOpen;window.print=originalPrint;
+    return {...initial,popupCalls,printCalls:callsAfterChoices,cancelled,returned,
+      hint:document.getElementById('aibosReceiptHint')?.textContent||''};
   });
   assert.equal(receiptFlow.visible,true);
   assert.equal(receiptFlow.preview,true);
-  assert.equal(receiptFlow.popupCalls,0,'receipt preview must not open a separate window');
-  assert.equal(receiptFlow.printCalls,1,'printing must occur only after the explicit print action');
-  assert.ok(receiptFlow.saved,'save receipt must persist a local copy');
-  assert.equal(receiptFlow.closed,true,'close must return control to the app');
+  assert.equal(receiptFlow.popupCalls,0,'receipt must not open a separate popup');
+  assert.equal(receiptFlow.printCalls,2,'print and save-as-PDF must each require a deliberate print-dialog action');
+  assert.ok(receiptFlow.print&&receiptFlow.pdf&&receiptFlow.cancel&&receiptFlow.dashboard);
+  assert.equal(receiptFlow.cancelled,true,'cancel must close the receipt and restore app scrolling');
   assert.equal(receiptFlow.returned,true,'dashboard action must return to the dashboard');
-  console.log('PASS: receipt preview, explicit print, local save, close and dashboard return work without a popup');
-
+  console.log('PASS: in-app receipt preview, explicit print/PDF, cancel and dashboard return work without a popup');
 
   // Low-end Android-style viewport and CPU-throttled navigation regression.
   await page.setViewportSize({width:360,height:800});
