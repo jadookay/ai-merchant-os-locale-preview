@@ -31,6 +31,8 @@ jobs:
         run: |
           npm install --prefix tests/browser --no-audit --no-fund
           npx --prefix tests/browser playwright install --with-deps chromium
+      - name: Run cached shell and in-app document browser simulation
+        run: node tests/browser/apk8-cached-shell-document-viewer.mjs
       - name: Run offline-first browser recovery simulation
         run: node tests/browser/offline-outbox-restart-recovery.mjs
       - name: Run localization offline failure-injection simulation
