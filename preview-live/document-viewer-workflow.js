@@ -147,7 +147,7 @@
     }
     const raw=await blob.text();
     if(type.includes('html')||type.includes('msword')||ext==='doc'||ext==='html'){
-      frameFor(raw.replace(/^\\uFEFF/,''));
+      frameFor(raw.replace(/^\uFEFF/,''));
     }else{
       frameFor(previewHtml(filename,'<h2>'+esc(filename)+'</h2><pre>'+esc(raw)+'</pre>'));
     }
