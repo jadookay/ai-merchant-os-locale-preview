@@ -2553,7 +2553,31 @@ function sheriSubscribeMerchantRealtime(merchantId){
     if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')console.warn('[Shericeri realtime] subscription issue',error||status);
   });
 }
+// Supabase can emit SIGNED_IN while the explicit sign-in handler also calls
+// onAuthed(). Serialize the bootstrap and skip duplicate completed bootstraps.
+let sheriAuthBootstrapPromise=null;
+let sheriAuthBootstrapUserId=null;
+let sheriAuthBootstrapDoneUserId=null;
 async function onAuthed(sess){
+  if(!sess?.user)return;
+  const userId=sess.user.id;
+  if(sheriAuthBootstrapPromise&&sheriAuthBootstrapUserId===userId)return sheriAuthBootstrapPromise;
+  if(sheriAuthBootstrapDoneUserId===userId&&state.merchant&&document.getElementById('appRoot')?.style.display!=='none'){
+    session=sess;
+    return;
+  }
+  const task=sheriRunAuthBootstrap(sess);
+  sheriAuthBootstrapPromise=task;
+  sheriAuthBootstrapUserId=userId;
+  try{return await task}
+  finally{
+    if(sheriAuthBootstrapPromise===task){
+      sheriAuthBootstrapPromise=null;
+      sheriAuthBootstrapUserId=null;
+    }
+  }
+}
+async function sheriRunAuthBootstrap(sess){
   if(!sess?.user)return;
   session=sess;
   sheriUpdateVoiceDiagnosticsAccess();
@@ -2606,6 +2630,7 @@ async function onAuthed(sess){
     document.getElementById('authScreen').style.display='none';
     document.getElementById('onboardingScreen').style.display='none';
     document.getElementById('appRoot').style.display='';
+    sheriAuthBootstrapDoneUserId=sess.user.id;
     render();
     sheriSubscribeMerchantRealtime(state.merchant.id);
     loadAll(true).then(()=>render()).catch(e=>{
@@ -2618,7 +2643,7 @@ async function onAuthed(sess){
     else{const n=document.getElementById('shericeriNotice');if(n)n.textContent='Offline mode — saved business data is still available.'}
   }else showOnboarding()
 }
-function showSignIn(){const a=document.getElementById('authScreen'),p=document.getElementById('appRoot'),o=document.getElementById('onboardingScreen');if(o)o.style.display='none';if(p)p.style.display='none';if(a)a.style.display='flex';if(typeof switchAuthMode==='function')switchAuthMode('signin');const e=document.getElementById('authEmail');if(e)e.focus()}
+function showSignIn(){sheriAuthBootstrapDoneUserId=null;const a=document.getElementById('authScreen'),p=document.getElementById('appRoot'),o=document.getElementById('onboardingScreen');if(o)o.style.display='none';if(p)p.style.display='none';if(a)a.style.display='flex';if(typeof switchAuthMode==='function')switchAuthMode('signin');const e=document.getElementById('authEmail');if(e)e.focus()}
 async function signOut(){
   sheriStopMerchantRealtime();
   try{if(sb)await sb.auth.signOut({scope:'local'});}catch(e){console.warn('[Shericeri sign out]',e);}
