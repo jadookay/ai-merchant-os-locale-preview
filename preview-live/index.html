@@ -1837,11 +1837,11 @@ async function sheriSyncAccountingSettingsOperation(op){
   await applyNewerSettings(current);
 }
 
-async function sheriSyncOutboxUnlocked(){
+async function sheriSyncOutboxUnlocked(authorizationAlreadyVerified=false){
   if(!session?.access_token||!state.merchant||!navigator.onLine||sheriSyncBusy||sheriSyncBatchDepth>0)return;
   sheriSyncBusy=true;
   try{
-    if(!(await sheriVerifyActiveStaffMembership(state.merchant.id)))return;
+    if(!authorizationAlreadyVerified&&!(await sheriVerifyActiveStaffMembership(state.merchant.id)))return;
     // Inheritance-safe auth guard: an expired access token must never turn a
     // perfectly valid offline queue into a permanent blocked queue item.
     try{
@@ -2007,7 +2007,7 @@ async function sheriSyncOutboxUnlocked(){
 
 /* Origin-wide merchant-scoped mutex: prevents two tabs on this device from
    concurrently replaying the same durable outbox. */
-async function sheriSyncOutbox(){
+async function sheriSyncOutbox(authorizationAlreadyVerified=false){
   if(!session?.access_token||!state.merchant?.id||!navigator.onLine||sheriSyncBusy||sheriSyncBatchDepth>0)return;
   if(!navigator.locks?.request){
     sheriSetConnectivity('degraded',sheriLocalized(
@@ -2021,7 +2021,7 @@ async function sheriSyncOutbox(){
   try{
     await navigator.locks.request(lockName,{mode:'exclusive',ifAvailable:true},async lock=>{
       if(!lock)return;
-      await sheriSyncOutboxUnlocked();
+      await sheriSyncOutboxUnlocked(authorizationAlreadyVerified);
     });
   }catch(error){
     const message=String(error?.message||error||'Lock unavailable').slice(0,120);
@@ -2639,7 +2639,7 @@ async function sheriRunAuthBootstrap(sess){
       if(n)n.textContent='Signed in. Using saved business data while the server reconnects.';
       render();
     });
-    if(navigator.onLine){sheriServerHeartbeat();sheriSyncOutbox();checkAdvisor()}
+    if(navigator.onLine){sheriServerHeartbeat();sheriSyncOutbox(true);checkAdvisor()}
     else{const n=document.getElementById('shericeriNotice');if(n)n.textContent='Offline mode — saved business data is still available.'}
   }else showOnboarding()
 }
