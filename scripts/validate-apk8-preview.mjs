@@ -22,6 +22,12 @@ for(const src of new Set(scriptRefs)){
 }
 assert.ok(html.includes('https://hicvgrkltwkqhnioakcg.supabase.co'),'Preview must use isolated Supabase.');
 assert.ok(!html.includes('bhtodxjhgucgwarpaqzy'),'Production Supabase reference found in preview HTML.');
+const authLoad=html.match(/loadAll\(true,true\)\.then\(\(\)=>render\(\)\)/);
+assert.ok(authLoad,'Initial authenticated load must reuse the authorization already checked by sign-in bootstrap.');
+assert.ok(html.includes('async function loadAll(silent=false,authorizationAlreadyVerified=false)'),'Data loader must expose the verified-auth path.');
+assert.ok(html.includes('if(!authorizationAlreadyVerified&&navigator.onLine&&!(await sheriVerifyActiveStaffMembership(mId)))return;'),'Later refreshes must retain independent authorization checks.');
+assert.ok(html.includes('if(!sheriWorkspaceRendered&&!sheriDeferBackgroundRender())render();'),'Navigation must not trigger a full workspace render after hydration.');
+
 for(const file of ['credit-payment-workflow.js','staff-responsibility-presets.js','pos-payment-summary.js','performance-fastpath.js','document-workflow.js','business-settings-localization.js','receipt-workflow.js']){
   const code=fs.readFileSync(path.join(root,'preview-live',file),'utf8');
   assert.ok(!code.includes('bhtodxjhgucgwarpaqzy'),'Production project reference found in '+file+'.');
