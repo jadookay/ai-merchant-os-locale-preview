@@ -26,6 +26,8 @@ assert.ok(html.includes('document-viewer-workflow.js?v=2'));
 assert.ok(html.includes('receipt-workflow.js?v=2'));
 assert.equal((html.match(/window\.open\s*\(/g)||[]).length,0,'No hosted receipt/export flow may open a popup.');
 assert.equal((receiptWorkflow.match(/window\.open\s*\(/g)||[]).length,0,'Receipt workflow must remain in-app.');
+assert.ok(html.includes('aibosx-immediate-control-feedback'),'All clickable controls need immediate pressed-state feedback.');
+assert.ok(html.includes('touch-action:manipulation'));
 assert.ok(html.includes('sheriAuthBootstrapPromise'),'Duplicate auth bootstraps must remain serialized.');
 assert.ok(html.includes('sheriWorkspaceRendered'),'Navigation must not trigger full workspace rerenders.');
 assert.ok(html.includes('sheriAccountingBaseReady'),'Accounting initialization must stay outside generic render.');
