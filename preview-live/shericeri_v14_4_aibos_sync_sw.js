@@ -48,6 +48,17 @@ self.addEventListener('install',event=>{
         const patched=await patchAppResponse(response);
         if(!patched||!patched.ok)throw new Error('Could not pre-cache the AIBOSX app shell');
         await cache.put(APP,patched);
+        // Pre-cache every same-origin script referenced by the app shell. These
+        // are required to show sign-in and the offline workspace on the next launch.
+        const shellHtml=await patched.clone().text();
+        const scriptRefs=[...shellHtml.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+\\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map(match=>match[1]);
+        for(const ref of new Set(scriptRefs)){
+          const assetUrl=new URL(ref,self.location.href);
+          if(assetUrl.origin!==self.location.origin)continue;
+          const asset=await fetch(assetUrl.href,{cache:'no-store'});
+          if(!asset.ok)throw new Error('Could not pre-cache required app script: '+ref);
+          await cache.put(assetUrl.href,asset.clone());
+        }
         // Pre-cache the official AIBOSX logo so the app remains branded offline.
         try{const logo=await fetch(BRAND_LOGO,{cache:'reload'});if(logo&&logo.ok)await cache.put(BRAND_LOGO,logo.clone());}catch(_){}
         // The application boot requires supabase-js even when the merchant is
@@ -134,13 +145,13 @@ self.addEventListener('fetch',event=>{
       event.respondWith((async()=>{
         const cache=await cachePromise;
         const cached=await cache.match(request);
-        return cached||await updatePromise||await cache.match(APP);
+        return cached||await updatePromise||new Response('',{status:504});
       })());
       return;
     }
     event.respondWith(fetch(request,{cache:'no-store'}).then(response=>{
       if(response&&response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy)).catch(()=>{});}
       return response;
-    }).catch(()=>caches.match(request).then(cached=>cached||caches.match(APP))));
+    }).catch(()=>caches.match(request));
   }
 });
