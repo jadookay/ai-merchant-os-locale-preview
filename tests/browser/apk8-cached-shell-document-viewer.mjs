@@ -102,6 +102,19 @@ try{
   assert.equal(await page.locator('#aibosDocumentViewer').evaluate(el=>el.classList.contains('open')),false);
   console.log('PASS: PDF pages render progressively and Close returns to the app');
 
+  await page.evaluate(()=>{
+    Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/120.0.0.0 Mobile Safari/537.36 wv'});
+    window.downloadBlob(new Blob(['Invoice,Amount\\nINV-1,100'],{type:'text/csv'}),'android-invoice.csv');
+  });
+  await page.waitForSelector('#aibosDocumentViewer.open',{timeout:10000});
+  await page.locator('#aibosDocumentSave').click();
+  await page.locator('#aibosDocumentPrint').click();
+  const androidHint=await page.locator('#aibosDocumentHint').innerText();
+  assert.ok(androidHint.includes('This APK supports its receipt printer only'),'APK8 must clearly disclose unsupported full-page native print.');
+  assert.equal(await page.locator('#aibosDocumentViewer').evaluate(el=>el.classList.contains('open')),true,'unsupported native actions must not dismiss the preview');
+  await page.locator('#aibosDocumentClose').click();
+  console.log('PASS: APK8 preview keeps unsupported native save/A4 print actions visible and honest');
+
   const signOutState=await page.evaluate(()=>{
     window.sheriStopMerchantRealtime=()=>{};
     sb.auth.signOut=()=>new Promise(()=>{});
