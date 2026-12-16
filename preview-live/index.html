@@ -2647,7 +2647,7 @@ async function loadAll(silent=false){
   // Local-first: render immediately even when connectivity is poor.
   const hadLocal=await sheriLoadLocalSnapshot(mId);
   if(hadLocal&&!(silent&&sheriDeferBackgroundRender()))render();
-  if(!navigator.onLine){accServerSnapshotRefreshing=false;accServerSnapshotAuthoritative=false;await sheriLoadAccountingSnapshot(mId);await accEnsureBase();await accEnsureOperationalLedger();sheriSetConnectivity('offline','Using on-device business data');return}
+  if(!navigator.onLine){accServerSnapshotRefreshing=false;accServerSnapshotAuthoritative=false;await sheriLoadAccountingSnapshot(mId);await accEnsureBase();await accEnsureOperationalLedger();sheriAccountingBaseReady=true;sheriSetConnectivity('offline','Using on-device business data');return}
   try{
     const [{data:products,error:pErr},{data:sales,error:sErr},{data:expenses,error:eErr},{data:memory,error:mErr},{data:customers,error:cErr},{data:suppliers,error:supErr},{data:purchases,error:purErr},{data:cashEntries,error:cashErr},{data:budgets,error:budErr}]=await Promise.all([
       sheriFetchAllRows(()=>sb.from('products').select('*').eq('merchant_id',mId).order('created_at').order('id')),
@@ -2785,6 +2785,7 @@ async function loadAll(silent=false){
        accServerSnapshotRefreshing=false;
     }catch(e){accServerSnapshotRefreshing=false;accServerSnapshotAuthoritative=false;sheriAccountingRefreshError=e?.message||String(e);console.warn('[Sheri accounting] server refresh failed; local accounting retained',e)}
     await sheriWithSyncBatch(async()=>{await accEnsureBase();await accEnsureOperationalLedger();});
+    sheriAccountingBaseReady=true;
     sheriSetConnectivity('online',sheriAccountingRefreshError?'Business data refreshed; financial statements need a fresh ledger check':'Server data synced');
   }catch(err){
     accServerSnapshotRefreshing=false;accServerSnapshotAuthoritative=false;
@@ -2957,6 +2958,7 @@ function sheriAiSystemSnapshot(calendar){
   return {merchant:state.merchant?{id:state.merchant.id,accountId:state.merchant.shericeri_id||state.merchant.id,shericeri_id:state.merchant.shericeri_id||null,name:state.merchant.name,category:state.merchant.category,country:state.merchant.country,currency:state.merchant.currency,fiscal_year:a.finance?state.merchant.fiscal_year:null,tin:a.finance?state.merchant.tin:null}:null,products,sales,expenses:a.expenses?state.expenses:[],customers:a.customers?state.customers:[],suppliers:a.suppliers?state.suppliers:[],purchases:a.suppliers?state.purchases:[],cashEntries:a.finance?state.cashEntries:[],budgets:a.finance?state.budgets:[],chartOfAccounts:a.finance?state.accounts:[],journalEntries:a.finance?state.journalEntries:[],journalLines:a.finance?state.journalLines:[],invoices:a.finance?state.invoices:[],bills:a.finance?state.bills:[],payments:a.finance?state.payments:[],bankAccounts:a.finance?state.bankAccounts:[],taxRates:a.finance?state.taxRates:[],recurringTransactions:a.finance?state.recurringTransactions:[],accountingSettings:a.finance?state.accountingSettings:null,auditLog:a.audit?state.auditLog:[],teamMembers:a.team?(state.teamMembers||[]):[],calendar:(calendar||[]).filter(x=>x.type==='product_expiry'?a.inventory:a.finance),productImages:a.inventory?(state.products||[]).filter(p=>p.image_url).map(p=>({product_id:p.id,name:p.name,image_url:p.image_url})):[],settings:{merchant:a.finance?state.merchant:{name:state.merchant?.name,currency:state.merchant?.currency},accounting:a.finance?state.accountingSettings:null},appNavigation:['Dashboard','Record Sale','Records','AIBOS Command Center','AI Advisor','Shericeri','Settings','Inventory','Expenses','Customers','Suppliers','Purchases','Financial Reports'],formulas:a.finance?{revenue:'sum(quantity × selling price)',cogs:'sum(quantity × unit cost)',grossProfit:'revenue − cost of goods sold',netProfit:'gross profit − operating expenses'}:null};
 }
 
+let sheriAccountingBaseReady=false;
 function render(){
   if(!state.merchant)return;
   if(typeof loadTeamMembers==='function')loadTeamMembers();
@@ -2984,7 +2986,7 @@ function render(){
   fillSelects();renderSales();renderInventory();renderExpenses();renderCustomers();renderForecast();
   renderBusinessOS();
   renderShericeriActionCentre();
-  accEnsureBase().then(()=>{renderMoney();renderReports()}).catch(e=>console.warn('[Sheri accounting render]',e));
+  if(sheriAccountingBaseReady){renderMoney();renderReports();}
   document.getElementById('setName').value=state.merchant.name;
   const businessAddressEl=document.getElementById('setBusinessAddress');if(businessAddressEl)businessAddressEl.value=state.merchant.business_address||'';
   document.getElementById('setCat').value=state.merchant.category;
