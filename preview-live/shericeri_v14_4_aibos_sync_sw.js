@@ -1,8 +1,8 @@
 /* Shericeri V14.4 — inheritance-safe offline application shell + sync wake-up worker */
-const CACHE_NAME='shericeri-preview-v14.4-aibos-sync-v101';
+const CACHE_NAME='shericeri-preview-v14.4-aibos-sync-v102';
 const APP='./index.html';
 const BRAND_LOGO='./assets/aibosx-logo.webp';
-const RELEASE='V14.4.101';
+const RELEASE='V14.4.102';
 
 async function patchAppResponse(response){
   if(!response||!response.ok)return response;
@@ -42,26 +42,37 @@ self.addEventListener('install',event=>{
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(async cache=>{
-        try{
-          const response=await fetch(APP,{cache:'no-store'});
-          const patched=await patchAppResponse(response);
-          if(patched&&patched.ok)await cache.put(APP,patched);
-        }catch(_){}
+        // Do not activate a replacement worker unless the new app shell
+        // and its required local scripts have been cached successfully.
+        const response=await fetch(APP,{cache:'no-store'});
+        const patched=await patchAppResponse(response);
+        if(!patched||!patched.ok)throw new Error('Could not pre-cache the AIBOSX app shell');
+        await cache.put(APP,patched);
+        const shellHtml=await patched.clone().text();
+        const scriptRefs=[...shellHtml.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.js(?:\?[^"']*)?)["'][^>]*>/gi)].map(match=>match[1]);
+        for(const ref of new Set(scriptRefs)){
+          const assetUrl=new URL(ref,self.location.href);
+          if(assetUrl.origin!==self.location.origin)continue;
+          const asset=await fetch(assetUrl.href,{cache:'no-store'});
+          if(!asset.ok)throw new Error('Could not pre-cache required app script: '+ref);
+          await cache.put(assetUrl.href,asset.clone());
+        }
         // Pre-cache the official AIBOSX logo so the app remains branded offline.
         try{const logo=await fetch(BRAND_LOGO,{cache:'reload'});if(logo&&logo.ok)await cache.put(BRAND_LOGO,logo.clone());}catch(_){}
         // The application boot requires supabase-js even when the merchant is
         // working offline. Pre-cache the exact CDN entry points used by index.html.
         // Opaque no-cors script responses are cacheable by the service worker.
-        for(const url of [
+        await Promise.all([
           'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
           'https://unpkg.com/@supabase/supabase-js@2'
-        ]){
+        ].map(async url=>{
+          const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),2500);
           try{
             const request=new Request(url,{mode:'no-cors',cache:'reload'});
-            const response=await fetch(request);
+            const response=await fetch(request,{signal:controller.signal});
             if(response&&(response.ok||response.type==='opaque'))await cache.put(request,response.clone());
-          }catch(_){}
-        }
+          }catch(_){}finally{clearTimeout(timer);}
+        }));
       })
       .then(()=>self.skipWaiting())
   );
@@ -91,14 +102,23 @@ self.addEventListener('sync',event=>{
 self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET')return;
+  const url=new URL(request.url);
   if(request.mode==='navigate'){
-    event.respondWith(fetchAndPatch(request).then(response=>{
-      if(response&&response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(APP,copy)).catch(()=>{});}
+    const cachePromise=caches.open(CACHE_NAME);
+    const updatePromise=fetchAndPatch(request).then(async response=>{
+      if(response&&response.ok)await (await cachePromise).put(APP,response.clone());
       return response;
-    }).catch(()=>caches.match(APP)));
+    }).catch(()=>null);
+    // Serve the cached shell immediately; network refresh updates the next launch.
+    event.waitUntil(updatePromise.then(()=>{}));
+    event.respondWith((async()=>{
+      const cache=await cachePromise;
+      const cached=await cache.match(APP);
+      if(cached)return cached;
+      return await updatePromise||new Response('AIBOSX is not available offline yet. Connect once to load the app.',{status:503,headers:{'content-type':'text/plain; charset=utf-8'}});
+    })());
     return;
   }
-  const url=new URL(request.url);
   const isSupabaseRuntime=(url.hostname==='cdn.jsdelivr.net'&&url.pathname.startsWith('/npm/@supabase/supabase-js@2'))||
     (url.hostname==='unpkg.com'&&url.pathname.startsWith('/@supabase/supabase-js@2'));
   if(isSupabaseRuntime){
@@ -112,9 +132,24 @@ self.addEventListener('fetch',event=>{
     return;
   }
   if(url.origin===location.origin){
+    const cacheable=/\.(?:js|css|webp|png|jpe?g|svg|woff2?)$/i.test(url.pathname);
+    if(cacheable){
+      const cachePromise=caches.open(CACHE_NAME);
+      const updatePromise=fetch(request,{cache:'no-store'}).then(async response=>{
+        if(response&&response.ok)await (await cachePromise).put(request,response.clone());
+        return response;
+      }).catch(()=>null);
+      event.waitUntil(updatePromise.then(()=>{}));
+      event.respondWith((async()=>{
+        const cache=await cachePromise;
+        const cached=await cache.match(request);
+        return cached||await updatePromise||new Response('',{status:504});
+      })());
+      return;
+    }
     event.respondWith(fetch(request,{cache:'no-store'}).then(response=>{
       if(response&&response.ok){const copy=response.clone();caches.open(CACHE_NAME).then(cache=>cache.put(request,copy)).catch(()=>{});}
       return response;
-    }).catch(()=>caches.match(request).then(cached=>cached||caches.match(APP))));
+    }).catch(()=>caches.match(request)));
   }
 });
