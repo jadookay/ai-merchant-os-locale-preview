@@ -11,8 +11,8 @@ const receipt=fs.readFileSync(new URL('../preview-live/receipt-workflow.js',impo
 
 test('document viewer module parses and is loaded after the native save adapter',()=>{
   assert.doesNotThrow(()=>new vm.Script(viewer));
-  assert.ok(html.indexOf('document-workflow.js?v=2')<html.indexOf('document-viewer-workflow.js?v=1'));
-  assert.ok(html.indexOf('document-viewer-workflow.js?v=1')<html.indexOf('receipt-workflow.js?v=2'));
+  assert.ok(html.indexOf('document-workflow.js?v=3')<html.indexOf('document-viewer-workflow.js?v=2'));
+  assert.ok(html.indexOf('document-viewer-workflow.js?v=2')<html.indexOf('receipt-workflow.js?v=2'));
 });
 
 test('generated documents open in an in-app modal with all requested controls',()=>{
@@ -23,6 +23,7 @@ test('generated documents open in an in-app modal with all requested controls',(
 
 test('PDF, spreadsheet, Word, CSV and text exports have an in-app preview path',()=>{
   assert.match(viewer,/ensurePdfJs/);
+  assert.match(viewer,/IntersectionObserver/);
   assert.match(viewer,/XLSX\.read/);
   assert.match(viewer,/type\.includes\('html'\)/);
   assert.match(viewer,/blob\.text\(\)/);
