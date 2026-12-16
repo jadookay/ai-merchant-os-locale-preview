@@ -2633,7 +2633,7 @@ async function sheriRunAuthBootstrap(sess){
     sheriAuthBootstrapDoneUserId=sess.user.id;
     render();
     sheriSubscribeMerchantRealtime(state.merchant.id);
-    loadAll(true).then(()=>render()).catch(e=>{
+    loadAll(true,true).then(()=>render()).catch(e=>{
       console.warn('[Shericeri login] background data refresh failed',e);
       const n=document.getElementById('shericeriNotice');
       if(n)n.textContent='Signed in. Using saved business data while the server reconnects.';
@@ -2665,9 +2665,11 @@ async function sheriFetchAllRows(buildQuery,pageSize=500){
   }
   return {data:rows,error:null};
 }
-async function loadAll(silent=false){
+async function loadAll(silent=false,authorizationAlreadyVerified=false){
   const mId=state.merchant?.id; if(!mId)return;
-  if(navigator.onLine&&!(await sheriVerifyActiveStaffMembership(mId)))return;
+  // The sign-in bootstrap has already revalidated membership and device access
+  // before exposing the workspace. Do not repeat the same network RPC here.
+  if(!authorizationAlreadyVerified&&navigator.onLine&&!(await sheriVerifyActiveStaffMembership(mId)))return;
   accServerSnapshotRefreshing=true;
   // Local-first: render immediately even when connectivity is poor.
   const hadLocal=await sheriLoadLocalSnapshot(mId);
