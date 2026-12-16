@@ -7,13 +7,14 @@
  const mimeFor=name=>{const ext=String(name||'').split('.').pop().toLowerCase();return ({pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',xls:'application/vnd.ms-excel',doc:'application/msword',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',csv:'text/csv',json:'application/json',txt:'text/plain'})[ext]||'application/octet-stream'};
  const original=window.downloadBlob;
  window.downloadBlob=function(blob,filename){
-  if(unsupportedInAppSave())return;
+  if(unsupportedInAppSave())return false;
   if(!native())return original.call(this,blob,filename);
-  if(!(blob instanceof Blob)||blob.size>18*1024*1024){if(typeof sheriToast==='function')sheriToast('This file is too large to save from the app.','error');return;}
+  if(!(blob instanceof Blob)||blob.size>18*1024*1024){if(typeof sheriToast==='function')sheriToast('This file is too large to save from the app.','error');return false;}
   const reader=new FileReader();
   reader.onload=()=>{try{const data=String(reader.result||'').split(',')[1]||'';window.AIBOSXNativeFiles.saveFile(String(filename||'AIBOSX-export'),blob.type||mimeFor(filename),data);if(typeof sheriToast==='function')sheriToast('Choose where to save your file.','success')}catch(e){console.error('[AIBOSX file save]',e);if(typeof sheriToast==='function')sheriToast('Could not open the in-app save dialog.','error')}};
   reader.onerror=()=>{if(typeof sheriToast==='function')sheriToast('Could not prepare the file for saving.','error')};
   reader.readAsDataURL(blob);
+  return true;
  };
  window.exportData=function(){
   const name='ai-merchant-os-backup-'+new Date().toISOString().slice(0,10)+'.json';
@@ -29,11 +30,11 @@
   const x=window.XLSX;if(!x?.writeFile||!x.write||x.__aibosNativeSave)return;
   const originalWriteFile=x.writeFile;
   x.writeFile=function(book,filename,options){
-   if(unsupportedInAppSave())return;
-   if(!native())return originalWriteFile.call(this,book,filename,options);
    const ext=String(filename||'export.xlsx').split('.').pop().toLowerCase(),bookType=ext==='xls'?'xls':'xlsx',data=x.write(book,{...(options||{}),bookType,type:'array'});
    const mime=bookType==='xls'?mimeFor('file.xls'):mimeFor('file.xlsx');
-   window.downloadBlob(new Blob([data],{type:mime}),filename||'AIBOSX-export.xlsx');
+   // Always route through downloadBlob so the in-app preview appears first.
+   // The native save adapter decides whether this APK can save the file.
+   return window.downloadBlob(new Blob([data],{type:mime}),filename||'AIBOSX-export.xlsx');
   };
   x.__aibosNativeSave=true;
  }
