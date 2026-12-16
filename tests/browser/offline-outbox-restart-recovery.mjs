@@ -70,6 +70,39 @@ try{
   await page.goto('http://127.0.0.1:4174/preview-live/index.html',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof window.sheriQueue==='function'&&typeof window.sheriGetAll==='function',{timeout:20000});
 
+  // Exercise the real authenticated bootstrap with an isolated in-memory
+  // merchant fixture. Two simultaneous SIGNED_IN paths must share one run,
+  // and the initial loader must not repeat the device authorization RPC.
+  const authBootstrap=await page.evaluate(async()=>{
+    const userId='20000000-0000-4000-8000-000000000001';
+    const merchantId='10000000-0000-4000-8000-000000000001';
+    const merchant={id:merchantId,user_id:userId,name:'SautiX browser fixture',category:'Retail',country:'RW',currency:'RWF'};
+    await sheriPut('merchants',merchantId,{user_id:userId,record:merchant});
+    const originals={render:window.render,loadAll:window.loadAll,subscribe:window.sheriSubscribeMerchantRealtime,
+      heartbeat:window.sheriServerHeartbeat,sync:window.sheriSyncOutbox,advisor:window.checkAdvisor};
+    let renders=0;const loads=[];
+    window.render=()=>{renders++};
+    window.loadAll=async(...args)=>{loads.push(args);return true};
+    window.sheriSubscribeMerchantRealtime=()=>{};
+    window.sheriServerHeartbeat=()=>{};
+    window.sheriSyncOutbox=()=>{};
+    window.checkAdvisor=()=>{};
+    const sessionFixture={access_token:'isolated-auth-simulation',user:{id:userId}};
+    await Promise.all([onAuthed(sessionFixture),onAuthed(sessionFixture)]);
+    const result={renders,loads,deviceRegistrations:window.__AIBOS_TEST_STATE.rpcCalls.filter(x=>x.name==='shericeri_register_device_session').length,
+      merchantName:state.merchant?.name||null,doneUser:sheriAuthBootstrapDoneUserId||null};
+    window.render=originals.render;window.loadAll=originals.loadAll;
+    window.sheriSubscribeMerchantRealtime=originals.subscribe;window.sheriServerHeartbeat=originals.heartbeat;
+    window.sheriSyncOutbox=originals.sync;window.checkAdvisor=originals.advisor;
+    session=null;state.merchant=null;sheriAuthBootstrapDoneUserId=null;
+    return result;
+  });
+  assert.equal(authBootstrap.merchantName,'SautiX browser fixture');
+  assert.equal(authBootstrap.renders,1,'concurrent authentication events must render the workspace once');
+  assert.deepEqual(authBootstrap.loads,[[true,true]],'initial data load must reuse the completed device authorization check');
+  assert.equal(authBootstrap.deviceRegistrations,1,'one device authorization registration is expected during initial sign-in');
+  console.log('PASS: concurrent authenticated bootstrap is serialized and device authorization is not repeated');
+
   // Queue a sale while offline. The app's actual IndexedDB/outbox functions are used.
   const key=await page.evaluate(async()=>{
     localStorage.setItem('__aibos_test_online','false');
