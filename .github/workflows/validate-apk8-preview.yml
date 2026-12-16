@@ -10,6 +10,7 @@ on:
       - 'preview-live/**'
       - 'locales/**'
       - 'scripts/validate-apk8-preview.mjs'
+      - 'tests/browser/**'
       - '.github/workflows/validate-apk8-preview.yml'
 jobs:
   static-validation:
@@ -21,3 +22,11 @@ jobs:
           node-version: 20
       - name: Validate JavaScript, preview scope, receipt, credit and staff workflows
         run: node scripts/validate-apk8-preview.mjs
+      - name: Install browser-test dependencies
+        run: |
+          npm install --prefix tests/browser --no-audit --no-fund
+          npx --prefix tests/browser playwright install --with-deps chromium
+      - name: Run offline-first browser recovery simulation
+        run: node tests/browser/offline-outbox-restart-recovery.mjs
+      - name: Run localization offline failure-injection simulation
+        run: node tests/browser/localization-offline-failure-injection.mjs
