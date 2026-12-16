@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/apk8-live-preview-fixes-2026-12-15
+      - fix/apk8-sautix-render-freeze-2026-12-16
   pull_request:
     branches:
       - main
