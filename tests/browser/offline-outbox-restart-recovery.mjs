@@ -108,6 +108,74 @@ try{
   assert.equal(authBootstrap.navigationRenders,0,'navigation taps after workspace render must not trigger a full workspace rebuild');
   console.log('PASS: concurrent authentication shares one bootstrap, one device check, and navigation does not rebuild the workspace');
 
+  // Exercise the real authenticated SautiX hydration path and real loadAll()
+  // against deterministic Supabase-shaped fixtures (never production).
+  const hydration=await page.evaluate(async()=>{
+    const userId='20000000-0000-4000-8000-000000000002';
+    const merchantId='10000000-0000-4000-8000-000000000002';
+    const merchant={id:merchantId,user_id:userId,name:'SautiX hydration fixture',category:'Retail',country:'RW',currency:'RWF'};
+    const rows=(prefix,count,make)=>Array.from({length:count},(_,i)=>({id:prefix+'-'+String(i+1).padStart(3,'0'),merchant_id:merchantId,...make(i)}));
+    const fixtures={
+      merchants:[merchant],
+      products:rows('product',3,i=>({name:['Rice','Cooking oil','Soap'][i],stock:20-i,reorder:5,cost:500,sell:700,created_at:'2026-12-01T00:00:00Z'})),
+      sales:rows('sale',21,i=>({product_id:'product-'+String((i%3)+1).padStart(3,'0'),product_name_snapshot:'SautiX item',qty:1,price:700,cost:500,payment_method:'cash',created_at:new Date(Date.UTC(2026,11,1+i)).toISOString()})),
+      expenses:rows('expense',2,i=>({description:'Operating expense '+(i+1),amount:1000+i*500,created_at:'2026-12-05T00:00:00Z'})),
+      suppliers:rows('supplier',2,i=>({name:'Supplier '+(i+1),created_at:'2026-12-01T00:00:00Z'})),
+      journal_entries:rows('journal-entry',71,i=>({entry_number:'JE-'+(i+1),description:'Fixture journal '+(i+1),status:'posted',created_at:'2026-12-01T00:00:00Z'})),
+      journal_lines:rows('journal-line',148,i=>({journal_entry_id:'journal-entry-'+String((i%71)+1).padStart(3,'0'),account_id:'account-'+(i%8),debit:i%2?0:100,credit:i%2?100:0,created_at:'2026-12-01T00:00:00Z'})),
+      chart_of_accounts:ACC_DEFAULT_ACCOUNTS.map(([code,name,type],i)=>({id:'account-'+i,merchant_id:merchantId,code,name,type,active:true})),
+      accounting_settings:[{id:'settings-1',merchant_id:merchantId,locked_through:null}],
+      shericeri_memory:[],customers:[],purchases:[],cash_entries:[],budgets:[],invoices:[],bills:[],payments:[],bank_accounts:[],tax_rates:[],recurring_transactions:[],audit_log:[]
+    };
+    const originalFrom=sb.from.bind(sb),originalRpc=sb.rpc.bind(sb);
+    const originalRender=window.render,originalLoadAll=window.loadAll;
+    const originalSubs=window.sheriSubscribeMerchantRealtime,originalKick=window.sherriSyncKick;
+    let renderCount=0,loadArgs=null,deviceChecks=0;
+    sb.from=(table)=>{
+      const chain={};
+      for(const method of ['select','eq','neq','in','order','limit','range','insert','update','upsert','delete','match','is','filter','gte','lte'])chain[method]=()=>chain;
+      chain.maybeSingle=async()=>({data:table==='merchants'?merchant:table==='accounting_settings'?fixtures.accounting_settings[0]:null,error:null});
+      chain.single=chain.maybeSingle;
+      chain.then=(resolve,reject)=>Promise.resolve({data:fixtures[table]||[],error:null}).then(resolve,reject);
+      return chain;
+    };
+    sb.rpc=async(name,args)=>{
+      window.__AIBOS_TEST_STATE.rpcCalls.push({name,args});
+      if(name==='shericeri_register_device_session'){deviceChecks++;return {data:{ok:true},error:null};}
+      if(name==='shericeri_ensure_operational_accounts')return {data:{accounts:fixtures.chart_of_accounts},error:null};
+      if(name==='shericeri_list_merchant_product_batches')return {data:[],error:null};
+      return {data:{ok:true},error:null};
+    };
+    window.render=()=>{renderCount++;return originalRender()};
+    window.loadAll=async(...args)=>{loadArgs=args;const p=originalLoadAll(...args);window.__SAUTIX_HYDRATION_PROMISE=p;return p};
+    window.sheriSubscribeMerchantRealtime=()=>{};
+    window.sherriSyncKick=()=>{};
+    await sheriPut('merchants',merchantId,{user_id:userId,record:merchant});
+    sheriWorkspaceRendered=false;sheriAuthBootstrapDoneUserId=null;
+    await onAuthed({access_token:'isolated-hydration-fixture',user:{id:userId}});
+    await window.__SAUTIX_HYDRATION_PROMISE;
+    const result={
+      merchant:state.merchant?.name||null,
+      products:state.products.length,sales:state.sales.length,expenses:state.expenses.length,suppliers:state.suppliers.length,
+      journalEntries:state.journalEntries.length,journalLines:state.journalLines.length,
+      renderCount,loadArgs,deviceChecks,
+      dashboardText:document.getElementById('metrics')?.textContent||'',
+      connectivity:document.getElementById('sheriConnectivityLabel')?.textContent||''
+    };
+    sb.from=originalFrom;sb.rpc=originalRpc;window.render=originalRender;window.loadAll=originalLoadAll;
+    window.sheriSubscribeMerchantRealtime=originalSubs;window.sherriSyncKick=originalKick;
+    session=null;state.merchant=null;sheriWorkspaceRendered=false;sheriAuthBootstrapDoneUserId=null;
+    return result;
+  });
+  assert.equal(hydration.merchant,'SautiX hydration fixture');
+  assert.deepEqual([hydration.products,hydration.sales,hydration.expenses,hydration.suppliers],[3,21,2,2]);
+  assert.deepEqual([hydration.journalEntries,hydration.journalLines],[71,148]);
+  assert.deepEqual(hydration.loadArgs,[true,true]);
+  assert.equal(hydration.deviceChecks,1);
+  assert.ok(hydration.dashboardText.includes('Revenue'),'dashboard metrics must render after server hydration');
+  assert.ok(hydration.connectivity.includes('Online'),'hydrated workspace should report online after successful fixture refresh');
+  console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
+
   // Queue a sale while offline. The app's actual IndexedDB/outbox functions are used.
   const key=await page.evaluate(async()=>{
     localStorage.setItem('__aibos_test_online','false');
