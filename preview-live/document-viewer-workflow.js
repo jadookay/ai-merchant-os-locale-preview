@@ -4,7 +4,7 @@
  */
 (function(){
   'use strict';
-  const androidWebView=()=>/Android/i.test(navigator.userAgent||'')&&/\\bwv\\b/i.test(navigator.userAgent||'');
+  const androidWebView=()=>/Android/i.test(navigator.userAgent||'')&&/\bwv\b/i.test(navigator.userAgent||'');
   const esc=value=>String(value==null?'':value).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
   const t=(en,fr,rw,sw)=>{try{return typeof window.sheriDocumentText==='function'?window.sheriDocumentText(en,fr,rw,sw):en}catch(_){return en}};
   let active=null;
@@ -81,6 +81,7 @@
     const modal=document.getElementById('aibosDocumentViewer');
     if(modal)modal.classList.remove('open');
     document.body.style.overflow=active?.previousOverflow||'';
+    if(active?.observer)active.observer.disconnect();
     if(active?.url)URL.revokeObjectURL(active.url);
     active=null;
   }
@@ -100,8 +101,9 @@
     return '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{font:14px system-ui,Arial,sans-serif;color:#172033;padding:18px;margin:0}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px ui-monospace,monospace}table{border-collapse:collapse;width:100%;font-size:12px}td,th{border:1px solid #d1d5db;padding:6px;text-align:left}h1,h2,h3{color:#010080}</style></head><body>'+body+'</body></html>';
   }
 
-  async function renderPreview(blob,filename){
+  async function renderPreview(blob,filename,docSession){
     const host=document.getElementById('aibosDocumentPreview');
+    if(active!==docSession||!host)return;
     const type=String(blob.type||'').toLowerCase();
     const ext=String(filename||'').split('.').pop().toLowerCase();
     setHint(t('Preview is ready. Choose Print or Save; Cancel and Close return to the app.','Aperçu prêt. Choisissez Imprimer ou Enregistrer ; Annuler et Fermer ramènent à l’application.','Inyandiko yiteguye kurebwa. Hitamo Gucapa cyangwa Kubika; Hagarika na Funga bigusubiza muri porogaramu.','Onyesho liko tayari. Chagua Chapisha au Hifadhi; Ghairi na Funga hurudi kwenye programu.'));
@@ -114,6 +116,7 @@
         const pdf=await pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
         const pageCount=Math.min(pdf.numPages,30),pending=[];
         for(let pageNumber=1;pageNumber<=pageCount;pageNumber++){
+          if(active!==docSession)return;
           const page=await pdf.getPage(pageNumber);
           const base=page.getViewport({scale:1});
           const scale=Math.min(1.35,Math.max(.65,Math.min(860/base.width,1.35)));
@@ -136,14 +139,17 @@
         // Render the first page immediately. Later pages render only as the
         // user scrolls near them, avoiding a large synchronous render burst.
         if(pending[0])await renderOne(pending[0]);
+        if(active!==docSession)return;
         if('IntersectionObserver' in window){
           const observer=new IntersectionObserver(entries=>{
+            if(active!==docSession){observer.disconnect();return;}
             entries.forEach(entry=>{
               if(!entry.isIntersecting)return;
               const item=pending.find(x=>x.canvas===entry.target);
               if(item){observer.unobserve(entry.target);renderOne(item);}
             });
           },{root:host,rootMargin:'650px 0px'});
+          docSession.observer=observer;
           pending.slice(1).forEach(item=>observer.observe(item.canvas));
         }else{
           pending.slice(1).forEach((item,index)=>setTimeout(()=>renderOne(item),index*80));
@@ -151,14 +157,16 @@
         if(pdf.numPages>pageCount)setHint('Previewing the first '+pageCount+' of '+pdf.numPages+' pages. Save the original for the complete document.');
       }catch(error){
         console.warn('[AIBOS document preview] PDF.js preview failed',error);
-        const frame=document.createElement('iframe');frame.id='aibosDocumentFrame';frame.title='PDF document preview';frame.src=active.url;
+        if(active!==docSession)return;
+        const frame=document.createElement('iframe');frame.id='aibosDocumentFrame';frame.title='PDF document preview';frame.src=docSession.url;
         host.replaceChildren(frame);active.frame=frame;
         setHint(t('PDF preview could not be rendered here. You can still save the original file.','L’aperçu PDF ne peut pas être affiché ici. Vous pouvez tout de même enregistrer le fichier original.','PDF ntishoboye kugaragara hano. Uracyashobora kubika dosiye y’umwimerere.','Onyesho la PDF halikuweza kuonyeshwa hapa. Bado unaweza kuhifadhi faili asili.'));
       }
       return;
     }
     if(type.startsWith('image/')){
-      const frame=document.createElement('iframe');frame.id='aibosDocumentFrame';frame.title='Image preview';frame.src=active.url;host.replaceChildren(frame);active.frame=frame;return;
+      if(active!==docSession)return;
+      const frame=document.createElement('iframe');frame.id='aibosDocumentFrame';frame.title='Image preview';frame.src=docSession.url;host.replaceChildren(frame);active.frame=frame;return;
     }
     if(ext==='xlsx'||ext==='xls'){
       try{
@@ -170,6 +178,7 @@
       return;
     }
     const raw=await blob.text();
+    if(active!==docSession)return;
     if(type.includes('html')||type.includes('msword')||ext==='doc'||ext==='html'){
       frameFor(raw.replace(/^\uFEFF/,''));
     }else{
@@ -188,7 +197,7 @@
     document.getElementById('aibosDocumentPreview').innerHTML='<div style="padding:24px;text-align:center;color:#475569">Preparing preview…</div>';
     modal.classList.add('open');
     document.body.style.overflow='hidden';
-    renderPreview(blob,active.filename).catch(error=>{console.error('[AIBOS document preview]',error);setHint('Preview unavailable. You can still save the original file.');});
+    renderPreview(blob,active.filename,active).catch(error=>{console.error('[AIBOS document preview]',error);setHint('Preview unavailable. You can still save the original file.');});
     return true;
   }
 
