@@ -10,6 +10,8 @@ test('APK8 registers the app-shell service worker on the hosted HTTPS origin',()
   assert.match(html,/navigator\.serviceWorker\.register\(expected/);
   assert.match(sw,/const APP='\.\/index\.html'/);
   assert.match(sw,/const CACHE_NAME=.*v102/);
+  assert.match(sw,/const scriptRefs=\[\.\.\.shellHtml\.matchAll/);
+  assert.match(sw,/if\(!asset\.ok\)throw new Error/);
   assert.doesNotThrow(()=>new vm.Script(sw));
 });
 
