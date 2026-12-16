@@ -89,7 +89,11 @@ try{
     window.checkAdvisor=()=>{};
     const sessionFixture={access_token:'isolated-auth-simulation',user:{id:userId}};
     await Promise.all([onAuthed(sessionFixture),onAuthed(sessionFixture)]);
-    const result={renders,loads,deviceRegistrations:window.__AIBOS_TEST_STATE.rpcCalls.filter(x=>x.name==='shericeri_register_device_session').length,
+    sheriWorkspaceRendered=true;
+    const beforeNavigation=renders;
+    show('inventory');show('sales');show('dashboard');
+    const navigationRenders=renders-beforeNavigation;
+    const result={renders,loads,navigationRenders,deviceRegistrations:window.__AIBOS_TEST_STATE.rpcCalls.filter(x=>x.name==='shericeri_register_device_session').length,
       merchantName:state.merchant?.name||null,doneUser:sheriAuthBootstrapDoneUserId||null};
     window.render=originals.render;window.loadAll=originals.loadAll;
     window.sheriSubscribeMerchantRealtime=originals.subscribe;window.sheriServerHeartbeat=originals.heartbeat;
@@ -101,7 +105,8 @@ try{
   assert.equal(authBootstrap.renders,2,'one bootstrap may render once at sign-in and once after the data-load promise resolves');
   assert.deepEqual(authBootstrap.loads,[[true,true]],'initial data load must reuse the completed device authorization check');
   assert.equal(authBootstrap.deviceRegistrations,1,'one device authorization registration is expected during initial sign-in');
-  console.log('PASS: concurrent authentication events share one bootstrap and one device authorization check');
+  assert.equal(authBootstrap.navigationRenders,0,'navigation taps after workspace render must not trigger a full workspace rebuild');
+  console.log('PASS: concurrent authentication shares one bootstrap, one device check, and navigation does not rebuild the workspace');
 
   // Queue a sale while offline. The app's actual IndexedDB/outbox functions are used.
   const key=await page.evaluate(async()=>{
