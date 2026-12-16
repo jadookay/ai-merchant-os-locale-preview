@@ -209,6 +209,7 @@ try{
     return {...initial,popupCalls,printCalls:callsAfterChoices,cancelled,returned,
       hint:document.getElementById('aibosReceiptHint')?.textContent||''};
   });
+  console.log('Receipt flow diagnostics:',JSON.stringify(receiptFlow));
   assert.equal(receiptFlow.visible,true);
   assert.equal(receiptFlow.preview,true);
   assert.equal(receiptFlow.popupCalls,0,'receipt must not open a separate popup');
