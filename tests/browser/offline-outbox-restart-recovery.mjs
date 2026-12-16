@@ -183,6 +183,7 @@ try{
   console.log('PASS: real authenticated SautiX bootstrap and loadAll hydrate business and accounting records before dashboard render');
 
   // The dedicated receipt module must keep the user in-app and wait for a print/PDF choice.
+  await page.setViewportSize({width:360,height:800});
   const receiptFlow=await page.evaluate(()=>{
     window.__lastReceipt={business:'SautiX receipt fixture',businessAddress:'Kigali, Rwanda',invoice:'INV-SAUTIX-TEST',
       createdAt:'2026-12-16T05:00:00Z',total:700,method:'Cash',paperWidth:'58mm',cashier:'Test cashier',
@@ -196,7 +197,7 @@ try{
     const paper=document.getElementById('aibosReceiptPaper');
     const initial={visible:!!modal?.classList.contains('open'),preview:paper?.textContent?.includes('SautiX receipt fixture')||false,
       print:!!document.getElementById('aibosReceiptPrint'),pdf:!!document.getElementById('aibosReceiptSave'),
-      cancel:!!document.getElementById('aibosReceiptCancel'),dashboard:!!document.getElementById('aibosReceiptDashboard')};
+      cancel:!!document.getElementById('aibosReceiptCancel'),dashboard:!!document.getElementById('aibosReceiptDashboard'),modalWidth:modal?.getBoundingClientRect().width||0,viewportWidth:innerWidth};
     document.getElementById('aibosReceiptPrint')?.click();
     document.getElementById('aibosReceiptSave')?.click();
     const callsAfterChoices=printCalls;
@@ -212,6 +213,8 @@ try{
   console.log('Receipt flow diagnostics:',JSON.stringify(receiptFlow));
   assert.equal(receiptFlow.visible,true);
   assert.equal(receiptFlow.preview,true);
+  assert.equal(receiptFlow.viewportWidth,360);
+  assert.ok(receiptFlow.modalWidth<=360,'receipt modal must fit a narrow Android-sized viewport');
   assert.equal(receiptFlow.popupCalls,0,'receipt must not open a separate popup');
   assert.equal(receiptFlow.printCalls,2,'print and save-as-PDF must each require a deliberate print-dialog action');
   assert.ok(receiptFlow.print&&receiptFlow.pdf&&receiptFlow.cancel&&receiptFlow.dashboard);
