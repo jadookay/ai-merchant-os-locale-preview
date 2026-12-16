@@ -222,6 +222,24 @@ try{
   assert.equal(receiptFlow.returned,true,'dashboard action must return to the dashboard');
   console.log('PASS: in-app receipt preview, explicit print/PDF, cancel and dashboard return work without a popup');
 
+  const nativeBridgeFlow=await page.evaluate(()=>{
+    const descriptor=Object.getOwnPropertyDescriptor(Navigator.prototype,'userAgent');
+    Object.defineProperty(navigator,'userAgent',{configurable:true,value:'Mozilla/5.0 (Linux; Android 14; Pixel Build/UP1A) AppleWebKit/537.36 Version/4.0 Chrome/120.0 Mobile Safari/537.36 wv'});
+    const originalBridge=window.AIBOSXNativePrint,originalPrint=window.print,calls=[];
+    window.AIBOSXNativePrint={printReceipt:(mode,width)=>calls.push([mode,width])};
+    window.print=()=>{throw new Error('Android WebView should use the native print bridge')};
+    printLastReceipt();
+    document.getElementById('aibosReceiptPrint')?.click();
+    document.getElementById('aibosReceiptSave')?.click();
+    document.getElementById('aibosReceiptCancel')?.click();
+    window.AIBOSXNativePrint=originalBridge;window.print=originalPrint;
+    if(descriptor)Object.defineProperty(navigator,'userAgent',descriptor);
+    else delete navigator.userAgent;
+    return calls;
+  });
+  assert.deepEqual(nativeBridgeFlow,[['print','58mm'],['pdf','58mm']],'Android WebView receipt actions must call the native PrintManager bridge');
+  console.log('PASS: Android WebView print and Save-as-PDF actions call the native bridge');
+
   // Low-end Android-style viewport and CPU-throttled navigation regression.
   await page.setViewportSize({width:360,height:800});
   const mobileSession=await context.newCDPSession(page);
