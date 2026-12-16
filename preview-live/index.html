@@ -310,6 +310,24 @@ window.ensurePdfJs=async function(){
 #reports.statement-open .statement-grid:not(.statement-single){display:none!important}
 @media(max-width:650px){.statement-launcher{grid-template-columns:1fr;gap:10px}.statement-tile{min-height:78px;padding:14px}.statement-detail-bar{align-items:flex-start;flex-direction:column;gap:10px}}
 </style>
+<style id="aibosx-immediate-control-feedback">
+button,.btn,[role="button"],a.btn{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .08s ease,filter .08s ease;
+}
+button:active,.btn:active,[role="button"]:active,a.btn:active{
+  transform:scale(.985);
+  filter:brightness(.96);
+}
+button:focus-visible,.btn:focus-visible,[role="button"]:focus-visible{
+  outline:3px solid #93c5fd;
+  outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce){
+  button,.btn,[role="button"],a.btn{transition:none}
+}
+</style>
 </head>
 <body>
 <div id="aibos-preview-environment-banner" role="status" style="position:sticky;top:0;z-index:10000;background:#7f1d1d;color:#fff;text-align:center;padding:9px 12px;font:700 12px/1.4 system-ui,sans-serif;letter-spacing:.02em">ISOLATED AIBOSX PREVIEW · TEST DATA ONLY · NOT PRODUCTION</div>
