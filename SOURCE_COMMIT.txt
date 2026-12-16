@@ -1,10 +1,11 @@
 canonical_repository=jadookay/ai-merchant-os
 canonical_branch=feature/rendered-document-validation-ci-2026-12-14
-canonical_commit=df968362b1ffc03badcca48fd0a539160086961e
+canonical_commit=100b25a8b3f21621009c1cd8ff0e84a1f2cef52b
 canonical_tree=a91c63f533e889051d1840e5db1be91a1a71c460
-preview_app_blob=9896d365e83ac194bfa970c745b62296dcb87073
+preview_app_blob=89062f7cb9cd3a66787bdbc70e2cf628871421c5
 netlify_target=Deploy Preview for PR #106 (subject to Netlify deploy capacity)
-mirrored_at_utc=2026-12-14T12:29:23Z
+sync_requested_at_utc=2026-12-16T06:54:31Z
 sync_requested_for=APK8 recovery startup and navigation fixes
 sync_retry_for=regression-compatible sync worker signature
 sync_retry_for=aligned release evidence and render guard
+sync_retry_for=corrected APK8 navigation regression assertion
