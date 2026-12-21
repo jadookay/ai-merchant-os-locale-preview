@@ -10054,10 +10054,14 @@ addOSPurchase=async function(){
   const AIBOS_LOCALE_CODES=['rw','fr','sw'];
   const AIBOS_LOCALE_CACHE_DB='aibos_locale_cache_v1';
   function isIsolatedLocaleReviewPreview(){
-    const host=String(location.hostname||'').toLowerCase(),path=String(location.pathname||'');
+    const host=String(location.hostname||'').toLowerCase();
+    const pathname=String(location.pathname||'').toLowerCase().replace(/\\/+$/,'');
+    const versionPreviewPath=/\\/(?:apk13|apk14|apk15)(?:\\/index\\.html)?$/.test(pathname);
+    const sharedPreviewPath=pathname.includes('/preview-live');
     const previewHost=/^deploy-preview-\\d+--/.test(host)||
-      (host==='jadookay.github.io'&&(/\/preview-live\//.test(path)||/\/(?:apk13|apk14|apk15)\/$/.test(path)))||
-      ((host==='localhost'||host==='127.0.0.1')&&(/\/preview-live\//.test(path)||/\/(?:apk13|apk14|apk15)\/$/.test(path)));
+      (host==='jadookay.github.io'&&(sharedPreviewPath||versionPreviewPath))||
+      ((host==='localhost'||host==='127.0.0.1')&&(sharedPreviewPath||versionPreviewPath));
+    const reviewFlag=new URLSearchParams(location.search).get('aibos_locale_review')==='1';
     // Android APKs are isolated preview builds. Only the trusted local APK
     // origin may review draft language packs; ordinary production web origins
     // remain subject to the approved-release gate.
