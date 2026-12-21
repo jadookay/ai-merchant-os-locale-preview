@@ -10056,8 +10056,8 @@ addOSPurchase=async function(){
   function isIsolatedLocaleReviewPreview(){
     const host=String(location.hostname||'').toLowerCase(),path=String(location.pathname||'');
     const previewHost=/^deploy-preview-\\d+--/.test(host)||
-      (host==='jadookay.github.io'&&path.includes('/preview-live/'))||
-      ((host==='localhost'||host==='127.0.0.1')&&path.includes('/preview-live/'));
+      (host==='jadookay.github.io'&&(/\/preview-live\//.test(path)||/\/(?:apk13|apk14|apk15)\/$/.test(path)))||
+      ((host==='localhost'||host==='127.0.0.1')&&(/\/preview-live\//.test(path)||/\/(?:apk13|apk14|apk15)\/$/.test(path)));
     // Android APKs are isolated preview builds. Only the trusted local APK
     // origin may review draft language packs; ordinary production web origins
     // remain subject to the approved-release gate.
