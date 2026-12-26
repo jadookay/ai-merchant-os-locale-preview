@@ -1,6 +1,6 @@
 canonical_repository=jadookay/ai-merchant-os
 canonical_branch=work/v15-mainline-continuation-2026-12-26
-canonical_commit=54e59ecb44c0bdc352b32af53cdfc6e224108857
-canonical_tree=6092a0e230ae4a46eddb0db404062cb8f991e85c
+canonical_commit=c2a8b379dbf144974b1e40d1eda0072dda8a0bf1
+canonical_tree=f9eff949883d8364fd711f9f060ce3228b7203ed
 preview_app_blob=5f8afe75e54c167c2ce351c4b1af1e847a5c401a
-mirrored_at_utc=2026-12-26T17:38:44Z
+mirrored_at_utc=2026-12-26T17:46:01Z
