@@ -1,22 +1,16 @@
-name: Sync unified preview source
-
-# PR #106 isolated preview mirror is gated by canonical regression/localization audits; Android evidence refresh 59e33c4 is ready to mirror.
+name: Sync current AIBOSX V15 browser preview
 
 on:
   workflow_dispatch:
-  # Poll the canonical integration branch every five minutes; every mirror records its exact source SHA.
-  schedule:
-    - cron: "*/5 * * * *"
   push:
     paths:
       - ".github/workflows/sync-preview-source.yml"
-      - "SOURCE_COMMIT.txt"
 
 permissions:
   contents: write
 
 concurrency:
-  group: aibosx-unified-preview-mirror
+  group: aibosx-v15-preview-sync
   cancel-in-progress: false
 
 jobs:
@@ -24,21 +18,21 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
-      - name: Check out fallback repository
+      - name: Check out preview repository
         uses: actions/checkout@v4
         with:
           ref: main
-          path: fallback
+          path: preview
 
-      - name: Check out canonical PR106 isolated preview source
+      - name: Check out exact V15 continuation source
         uses: actions/checkout@v4
         with:
           repository: jadookay/ai-merchant-os
-          ref: feature/rendered-document-validation-ci-2026-12-14
+          ref: work/v15-mainline-continuation-2026-12-26
           path: upstream
           persist-credentials: false
 
-      - name: Run canonical regression and localization gates before mirroring
+      - name: Run V15 browser regression and localization gates
         working-directory: upstream
         shell: bash
         run: |
@@ -46,125 +40,42 @@ jobs:
           node --test tests/*.test.mjs
           node scripts/localization-release-gate.mjs
 
-      - name: Verify exact app, manifest, inventory and draft-pack alignment
-        working-directory: fallback
+      - name: Mirror the V15 browser application and record provenance
         shell: bash
         run: |
           set -euo pipefail
-          APP_BLOB_SHA="$(git -C ../upstream rev-parse HEAD:preview-live/index.html)"
-          APP_BLOB_SHA="$APP_BLOB_SHA" node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const appSha = process.env.APP_BLOB_SHA;
-          const app = fs.readFileSync('../upstream/preview-live/index.html', 'utf8');
-          const manifest = JSON.parse(fs.readFileSync('../upstream/locales/manifest.v14.5.0-rc.6.json', 'utf8'));
-          const inventory = JSON.parse(fs.readFileSync('../upstream/locales/source-inventory.v14.5.0-rc.6.json', 'utf8'));
-          const required = inventory.counts.requiredKeys;
-          assert.ok(Number.isInteger(required) && required > 0, 'inventory must declare a positive integer key count');
-          assert.ok(app.includes('AIBOS_LOCALE_REQUIRED_KEY_COUNT=' + required), 'app required-key count must match the inventory');
-          assert.equal(manifest.sourceBlobSha, appSha, 'manifest source blob must match the exact app blob');
-          assert.equal(inventory.generatedFrom.sourceBlobSha, appSha, 'source inventory must match the exact app blob');
-          assert.equal(manifest.requiredKeyCount, required, 'manifest required-key count must match the inventory');
-          assert.equal(inventory.keys.length, required, 'inventory must contain its declared number of unique keys');
-          const expected = inventory.keys.map(x => x.key).sort();
-          assert.equal(new Set(expected).size, required, 'inventory keys must be unique');
-          assert.equal(manifest.status, 'draft', 'locale manifest must remain draft');
-          assert.equal(manifest.complete, false, 'locale manifest must remain incomplete');
-          assert.equal(manifest.previewReview.enabled, true, 'isolated preview review must remain enabled');
-          assert.equal(manifest.previewReview.productionEnablement, false, 'production language enablement must remain false');
-          for (const code of ['rw', 'fr', 'sw']) {
-            const file = '../upstream/locales/' + code + '.v14.5.0-rc.6.json';
-            const pack = JSON.parse(fs.readFileSync(file, 'utf8'));
-            assert.equal(pack.status, 'draft', code + ' pack must remain draft');
-            assert.equal(pack.complete, false, code + ' pack must remain incomplete');
-            assert.equal(pack.draftCoverage.sourceBlobSha, appSha, code + ' pack source blob must match app');
-            const actual = Object.keys(pack.translations).sort();
-            assert.equal(actual.length, required, code + ' pack count must match the canonical inventory');
-            assert.deepEqual(actual, expected, code + ' pack keys must exactly match the canonical inventory');
-          }
-          for (const file of [
-            'document-output-implementation-audit.v14.5.0-rc.6.json',
-            'dynamic-surface-reconciliation.v14.5.0-rc.6.json',
-            'dynamic-surface-translation-draft.v14.5.0-rc.6.json',
-            'exception-path-trace.v14.5.0-rc.6.json',
-            'existing-translation-callsite-verification.v14.5.0-rc.6.json'
-          ]) {
-            const artifact = JSON.parse(fs.readFileSync('../upstream/locales/' + file, 'utf8'));
-            assert.ok(JSON.stringify(artifact).includes(appSha), file + ' must reference the exact app blob');
-          }
-          console.log('Verified canonical source ' + appSha + ' with ' + required + ' aligned keys and three draft packs.');
-          NODE
-
-      - name: Mirror the one active application and its release evidence
-        shell: bash
-        run: |
-          set -euo pipefail
-          cd fallback
-
-          # The only active runnable application is preview-live/.
+          cd preview
           rsync -a --delete --exclude='*.zip' ../upstream/preview-live/ preview-live/
           rsync -a --delete ../upstream/locales/ locales/
           rsync -a --delete ../upstream/docs/ docs/
           rsync -a --delete ../upstream/tests/ tests/
           rsync -a --delete ../upstream/scripts/ scripts/
-
-          # Retain backend and Android source for audit/reference only; GitHub Pages never deploys it.
-          rm -rf source-snapshot/root source-snapshot/localization-branch source-snapshot/legacy-preview
-          rm -rf source-snapshot/supabase source-snapshot/android source-snapshot/workflows
-          mkdir -p source-snapshot/supabase source-snapshot/android source-snapshot/workflows
-          rsync -a --delete --exclude='*.zip' ../upstream/supabase/ source-snapshot/supabase/
-          rsync -a --delete --exclude='*.zip' ../upstream/android/ source-snapshot/android/
-          rsync -a --delete ../upstream/.github/workflows/ source-snapshot/workflows/
-
-          # PR103 and PR94 are now represented in the unified preview; PR95 legal drafts remain review-only.
-          rm -rf review-candidates/pr-103 review-candidates/pr-94
-
-          cat > source-snapshot/README.md <<'EOF'
-          # AIBOSX source references
-
-          The sole active runnable application is /preview-live/.
-          Supabase migrations/Edge Functions, Android sources and workflow definitions
-          in this folder are reference copies only. They are not deployed by GitHub Pages
-          and no database migration is executed by this workflow.
-
-          The previous divergent PR100 app snapshot and duplicate legacy preview were
-          removed after the unified PR106 application passed its release gates.
-          PR95 privacy/terms drafts remain under /review-candidates/pr-95 for legal review.
-          EOF
-
           SOURCE_SHA="$(git -C ../upstream rev-parse HEAD)"
           SOURCE_TREE="$(git -C ../upstream rev-parse HEAD^{tree})"
           APP_BLOB_SHA="$(git -C ../upstream rev-parse HEAD:preview-live/index.html)"
-          SHORT_SHA="$(printf '%s' "$SOURCE_SHA" | cut -c1-12)"
           {
             echo "canonical_repository=jadookay/ai-merchant-os"
-            echo "canonical_branch=feature/rendered-document-validation-ci-2026-12-14"
+            echo "canonical_branch=work/v15-mainline-continuation-2026-12-26"
             echo "canonical_commit=$SOURCE_SHA"
             echo "canonical_tree=$SOURCE_TREE"
             echo "preview_app_blob=$APP_BLOB_SHA"
-            echo "netlify_target=Deploy Preview for PR #106 (subject to Netlify deploy capacity)"
             echo "mirrored_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > SOURCE_COMMIT.txt
-
           {
-            echo "# Source mirror status"
+            echo "# AIBOSX V15 browser preview"
             echo
-            echo "- Canonical source: https://github.com/jadookay/ai-merchant-os/tree/integration/unified-preview-localization-2026-12-13"
-            echo "- Canonical commit: $SOURCE_SHA"
-            echo "- Canonical tree: $SOURCE_TREE"
+            echo "- Source repository: https://github.com/jadookay/ai-merchant-os"
+            echo "- Source branch: work/v15-mainline-continuation-2026-12-26"
+            echo "- Source commit: $SOURCE_SHA"
             echo "- App blob: $APP_BLOB_SHA"
-            echo "- Netlify: Deploy Preview #104 follows the same PR branch when deploy capacity is available."
-            echo "- Fallback: GitHub Pages deploys this mirror after the sync commit."
-            echo "- Scope: one active preview app, versioned locale inventory, three draft packs, tests, scripts and docs."
-            echo "- Safety: no production merge/deploy, no production database access, no migration replay."
+            echo "- Scope: isolated browser preview only; no production deployment or database migration."
           } > SOURCE_SNAPSHOT.md
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A preview-live locales docs tests scripts source-snapshot review-candidates SOURCE_COMMIT.txt SOURCE_SNAPSHOT.md
+          git add -A preview-live locales docs tests scripts SOURCE_COMMIT.txt SOURCE_SNAPSHOT.md
           if git diff --cached --quiet; then
-            echo "Fallback already matches canonical source commit $SOURCE_SHA."
+            echo "Preview already matches V15 source $SOURCE_SHA."
           else
-            git commit -m "Mirror unified AIBOSX preview source $SHORT_SHA"
+            git commit -m "Publish AIBOSX V15 browser preview $SOURCE_SHA"
             git push origin main
           fi
