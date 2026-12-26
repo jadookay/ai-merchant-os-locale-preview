@@ -227,7 +227,7 @@
     "bank balance": "Salio la benki",
     "bank deposit, rent, supplier payment...": "Amana ya benki, kodi, malipo ya msambazaji...",
     "barcode (optional)": "Msimbo pau (si lazima)",
-    "batch / lot number": "Nambari ya kundi / loti",
+    "batch / lot number": "Nambari ya kundi",
     "batch details are not available for this product. reconnect and refresh inventory before selling; no stock was changed.": "Maelezo ya kundi la bidhaa hii hayapatikani. Unganisha tena na uonyeshe upya hesabu kabla ya kuuza; hakuna hisa iliyobadilishwa.",
     "before": "Kabla",
     "beginning": "Mwanzo",
@@ -1391,13 +1391,14 @@
     "your registered business name": "Jina la biashara yako lililosajiliwa",
     "your shericeri id:": "Kitambulisho chako cha Shericeri:",
     "your voice-to-voice finance & business darling.": "Msaidizi wako wa fedha na biashara wa mazungumzo ya sauti kwa sauti.",
-    " apple": " Apple"
+    " apple": " Apple",
+    "barcode": "Msimbo pau"
   },
   "draftCoverage": {
     "dynamicCandidateTranslations": 173,
     "nativeReviewRequired": 173,
     "releaseEnabled": false,
-    "sourceBlobSha": "89062f7cb9cd3a66787bdbc70e2cf628871421c5",
+    "sourceBlobSha": "5cf106adbbbcf06bd951df3831448b37bf48579b",
     "documentOutputLabelTranslations": 32
   },
   "editorialQa": {
