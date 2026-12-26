@@ -79,4 +79,4 @@ jobs:
             git commit -m "Publish AIBOSX V15 browser preview $SOURCE_SHA"
             git push origin main
           fi
-# Refresh the preview mirror after the canonical V15 brand-header update.
+# Refresh the preview mirror after the completed V15 Boss Your Business header update (54e59ec).
